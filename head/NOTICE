@@ -1,0 +1,30 @@
+Spectrilux V26-0526 — Open-Source Film Scanning & Multigrade Enlarger LED Head
+Copyright (C) 2026 Szymon Soboń — Bobsonic Lab / Bobsonic Photo-Lab
+
+Source Location (CERN-OHL-S v2 / GNU GPLv3):
+https://github.com/BOBSONIC-LAB/Spectrilux/tree/main/head
+
+Monorepo Root:
+https://github.com/BOBSONIC-LAB/Spectrilux
+
+OSHWA Certification UID: Pending
+
+Applicable Licenses & Policies:
+- Hardware (head/hardware/): CERN-OHL-S v2 (../LICENSE-CERN-OHL-S-v2.txt)
+- Firmware (head/firmware/): GNU GPLv3 + Section 7(b), 7(c), 7(e) (../LICENSE-GPLv3.txt)
+- Documentation (../docs/):  CC BY-SA 4.0 (../LICENSE-CC-BY-SA-4.0.txt)
+- Logos, Artwork & Project Names: Copyright All Rights Reserved / Origin Identifiers (../BRAND_AND_COPYRIGHT.md)
+
+Required Attribution for Derivatives & Commercial Distribution:
+- Hardware (CERN-OHL-S v2, Section 3 & 8.2): Preserve this Source Location notice,
+  publish complete editable design sources under CERN-OHL-S v2, and remove all
+  copyrighted logos, decorative artwork, and author/project origin identifiers
+  ("Bobsonic Lab", "Bobsonic Photo-Lab", "Spectrilux V26-0526") prior to commercial
+  fabrication so third-party builds are not presented as official releases.
+- Firmware (GPLv3 Section 7b/7c/7e): Preserve author attribution notices, clearly mark
+  modified versions, and set #define OFFICIAL_BOBSONIC_BUILD 0 in commercially
+  distributed forks.
+
+Required descriptive attribution format:
+"Based on Spectrilux V26-0526 by Szymon Soboń (Bobsonic Lab / Bobsonic Photo-Lab)
+ — https://github.com/BOBSONIC-LAB/Spectrilux/tree/main/head"

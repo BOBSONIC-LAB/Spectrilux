@@ -1,0 +1,22 @@
+Spectrilux Monorepo
+Copyright (C) 2026 Szymon Soboń — Bobsonic Lab / Bobsonic Photo-Lab
+
+Repository Root (Source Location):
+https://github.com/BOBSONIC-LAB/Spectrilux
+
+This monorepo contains two independently certified hardware devices:
+1. Head  — Spectrilux V26-0526
+   Directory:       head/
+   Device NOTICE:   head/NOTICE
+   OSHWA UID:       Pending
+
+2. Probe — Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026
+   Directory:       probe/
+   Device NOTICE:   probe/NOTICE
+   OSHWA UID:       Pending
+
+Root Licenses & Policies:
+- Hardware:                  CERN-OHL-S v2 (LICENSE-CERN-OHL-S-v2.txt)
+- Firmware:                  GNU GPLv3 + Section 7(b), 7(c), 7(e) (LICENSE-GPLv3.txt)
+- Documentation:             CC BY-SA 4.0 (LICENSE-CC-BY-SA-4.0.txt)
+- Logos, Artwork & Branding: Copyright All Rights Reserved (BRAND_AND_COPYRIGHT.md)

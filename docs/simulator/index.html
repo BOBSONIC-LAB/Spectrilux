@@ -1,0 +1,2678 @@
+<!-- License: GNU GPLv3 (see ../../LICENSE-GPLv3.txt) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spectrilux V26-0526 — Interactive ST7789 TFT Simulator (v2.9-rc1)</title>
+  <style>
+    :root {
+      --bg-bench: #0d1015;
+      --bg-panel: #151a22;
+      --bg-card: #1b222c;
+      --border: #2a3444;
+      --border-hi: #3b4b63;
+      --text-main: #e6edf3;
+      --text-dim: #8b9bb0;
+      --accent-cyan: #00e5ff;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --accent-amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 0%, #17202e 0%, transparent 55%),
+        radial-gradient(circle at 85% 100%, #141c27 0%, transparent 50%),
+        var(--bg-bench);
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 10px var(--accent-cyan);
+    }
+
+    .brand-sub {
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 400;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+
+    .pill-btn.active {
+      background: rgba(0, 229, 255, 0.14);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .bench-grid {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: auto minmax(300px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .bench-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .right-col {
+        width: 100%;
+        max-width: 680px;
+      }
+    }
+
+    /* Matte-black PCB / Bezel Housing */
+    .tft-housing {
+      background: linear-gradient(145deg, #1b1f26, #0f1217);
+      border: 2px solid #2b323e;
+      border-radius: 16px;
+      padding: 16px 18px 14px;
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      max-width: 100%;
+    }
+
+    .housing-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: #7c8b9e;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .led-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-led {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      transition: all 0.2s;
+    }
+
+    .status-led.alarm {
+      background: #ef4444;
+      box-shadow: 0 0 10px #ef4444;
+    }
+
+    .status-led.probe-off {
+      background: #f59e0b;
+      box-shadow: 0 0 6px #f59e0b;
+    }
+
+    .tft-bezel {
+      background: #050608;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #2c3543;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9);
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    canvas#tftCanvas {
+      display: block;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      background: #000;
+      max-width: 100%;
+      height: auto;
+      cursor: ns-resize;
+    }
+
+    .housing-footer {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: #6b7a8d;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-dim);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Hardware Controls: EC11 + SW2 */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .encoder-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .encoder-knob {
+      width: 104px;
+      height: 104px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 35% 30%, #3a4454, #1b212b 65%, #11151c 100%);
+      border: 3px solid #3c485a;
+      box-shadow:
+        0 10px 20px rgba(0, 0, 0, 0.55),
+        inset 0 2px 4px rgba(255, 255, 255, 0.12);
+      position: relative;
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .encoder-knob:active {
+      cursor: grabbing;
+    }
+
+    .encoder-dial {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      pointer-events: none;
+    }
+
+    .encoder-marker {
+      position: absolute;
+      top: 6px;
+      left: 50%;
+      width: 4px;
+      height: 14px;
+      margin-left: -2px;
+      border-radius: 2px;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    .sw1-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid #495970;
+      background: radial-gradient(circle at 35% 35%, #2d3748, #181e27);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 2;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+      transition: transform 0.08s ease, border-color 0.15s;
+    }
+
+    .sw1-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .sw1-btn:active { transform: scale(0.92); background: #121720; }
+
+    .enc-step-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .step-btn {
+      width: 44px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hi);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+
+    .step-btn:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .step-btn:active { transform: scale(0.94); }
+
+    .sw2-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sw2-btn {
+      width: 110px;
+      height: 62px;
+      border-radius: 12px;
+      border: 2px solid #7f1d1d;
+      background: linear-gradient(180deg, #3b1318, #240c10);
+      color: #fca5a5;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      transition: all 0.1s;
+    }
+
+    .sw2-btn span {
+      font-size: 9px;
+      font-weight: 400;
+      color: #f87171;
+      opacity: 0.9;
+    }
+
+    .sw2-btn:hover { border-color: #ef4444; color: #fff; }
+    .sw2-btn:active { transform: translateY(2px); }
+
+    /* Live LED Matrix Output Preview */
+    .led-preview-box {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .light-swatch {
+      width: 92px;
+      height: 92px;
+      border-radius: 12px;
+      border: 2px solid #2f3b4d;
+      background: #0a0c10;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 6px;
+      font-size: 9px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.75);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .ch-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ch-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 94px;
+      gap: 8px;
+      align-items: center;
+      font-size: 10px;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: #0c1016;
+      border: 1px solid #263141;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.08s linear;
+    }
+
+    .ch-val {
+      text-align: right;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .telemetry-strip {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .telemetry-strip b {
+      color: var(--text-main);
+    }
+
+    /* Lab Simulation Controls */
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .lab-select {
+      grid-column: span 2;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .lab-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s;
+      text-align: center;
+    }
+
+    .lab-btn:hover { border-color: var(--accent-cyan); color: #fff; }
+    .lab-btn.warn-on {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--accent-red);
+      color: #fca5a5;
+    }
+
+    .kbd-legend {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 10px;
+      color: var(--text-dim);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+    }
+
+    kbd {
+      background: #0b0e13;
+      border: 1px solid #303b4d;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 9px;
+      color: var(--text-main);
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand-title">
+      <span class="brand-dot"></span>
+      <div>
+        <div>SPECTRILUX V26-0526 — ST7789 TFT Simulator</div>
+        <div class="brand-sub">Firmware v2.9-rc1 • Bilingual PL/EN UI • 320×240 Pixel-Accurate Bitmap Renderer</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnScale1x" class="pill-btn">1× (320×240)</button>
+      <button id="btnScale2x" class="pill-btn active">2× (640×480)</button>
+      <button id="btnReplaySplash" class="pill-btn">Replay Boot Splash</button>
+    </div>
+  </header>
+
+  <!-- Main Electronics Bench -->
+  <main class="bench-grid">
+    <!-- Left: ST7789 320x240 Hardware Housing -->
+    <section class="tft-housing">
+      <div class="housing-header">
+        <span>BOBSONIC LAB • ST7789V 2.4" SPI</span>
+        <div class="led-strip">
+          <span id="lblTempLed">TMP302 OK</span>
+          <span id="dotTemp" class="status-led"></span>
+          <span id="lblProbeLed">ESP-NOW</span>
+          <span id="dotProbe" class="status-led"></span>
+        </div>
+      </div>
+
+      <div class="tft-bezel">
+        <canvas id="tftCanvas" width="320" height="240" title="Scroll wheel to rotate EC11 encoder"></canvas>
+      </div>
+
+      <div class="housing-footer">
+        <span>ESP32-S3-WROOM-1U-N16R2 • 11-bit LEDC</span>
+        <span id="lblScreenId">SCREEN: BOOT_SPLASH</span>
+      </div>
+    </section>
+
+    <!-- Right: Physical Controls, LED Preview, Lab Simulation -->
+    <section class="right-col">
+      <!-- Physical Controls -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Physical Controls (EC11 + SW1 / SW2)</span>
+          <span id="lblEditBadge" style="color:var(--text-dim)">NAVIGATE</span>
+        </div>
+        <div class="controls-row">
+          <div class="encoder-wrap">
+            <div id="encoderKnob" class="encoder-knob" title="Drag or scroll to rotate EC11">
+              <div id="encoderDial" class="encoder-dial">
+                <div class="encoder-marker"></div>
+              </div>
+              <button id="btnSw1" class="sw1-btn" title="Press SW1 (Enter / Space)">SW1</button>
+            </div>
+            <div class="enc-step-btns">
+              <button id="btnEncDec" class="step-btn" title="Rotate CCW (-)">−</button>
+              <button id="btnEncInc" class="step-btn" title="Rotate CW (+)">+</button>
+            </div>
+          </div>
+
+          <div class="sw2-wrap">
+            <button id="btnSw2" class="sw2-btn" title="Press SW2 (Esc)">
+              SW2
+              <span>BACK / E-STOP</span>
+            </button>
+            <div style="font-size:10px;color:var(--text-dim);text-align:center;">
+              Drag knob or scroll<br />over TFT to rotate
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live LED Matrix Output Preview -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Live LED Matrix Output (4-Ch RGBW)</span>
+          <span id="lblPwmFreq">35.0 kHz (11-bit)</span>
+        </div>
+        <div class="led-preview-box">
+          <div id="lightSwatch" class="light-swatch">OFF</div>
+          <div class="ch-bars">
+            <div class="ch-row">
+              <span style="color:#f8fafc">WHITE</span>
+              <div class="bar-track"><div id="barW" class="bar-fill" style="background:#f8fafc"></div></div>
+              <span id="valW" class="ch-val">0.0% (0)</span>
+            </div>
+            <div class="ch-row">
+              <span style="color:#ff4d4d">RED</span>
+              <div class="bar-track"><div id="barR" class="bar-fill" style="background:#ff3333"></div></div>
+              <span id="valR" class="ch-val">0.0% (0)</span>
+            </div>
+            <div class="ch-row">
+              <span style="color:#22c55e">GREEN</span>
+              <div class="bar-track"><div id="barG" class="bar-fill" style="background:#00e676"></div></div>
+              <span id="valG" class="ch-val">0.0% (0)</span>
+            </div>
+            <div class="ch-row">
+              <span style="color:#5abeff">BLUE</span>
+              <div class="bar-track"><div id="barB" class="bar-fill" style="background:#2979ff"></div></div>
+              <span id="valB" class="ch-val">0.0% (0)</span>
+            </div>
+          </div>
+        </div>
+        <div class="telemetry-strip">
+          <span>Shutter: <b id="telShutter">LOW</b></span>
+          <span>TMC2209: <b id="telSteps">0 st</b></span>
+          <span>UI Lang: <b id="telLang">EN</b></span>
+        </div>
+      </div>
+
+      <!-- Lab Simulation Controls -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Lab Simulation & Fault Injection</span>
+          <span style="color:var(--accent-cyan)">ESP-NOW / HW</span>
+        </div>
+        <div class="lab-grid">
+          <select id="selProbeState" class="lab-select" title="Simulated Probe ESP-NOW State">
+            <option value="ok">Probe ESP-NOW: Connected (87% / 4080mV)</option>
+            <option value="off">Probe ESP-NOW: Disconnected</option>
+            <option value="fault">Probe ESP-NOW: Connected — Sensor Fault</option>
+          </select>
+          <button id="btnProbeTrig" class="lab-btn">Probe Trigger (ESP-NOW)</button>
+          <button id="btnThermalAlarm" class="lab-btn">TMP302 Alarm: OFF</button>
+          <button id="btnFilmJam" class="lab-btn">Trigger Film Jam (STALL)</button>
+          <button id="btnQuickLang" class="lab-btn">Quick Toggle PL / EN</button>
+        </div>
+        <div class="kbd-legend">
+          <span><kbd>←</kbd><kbd>→</kbd> / Scroll: EC11</span>
+          <span><kbd>Enter</kbd> / <kbd>Space</kbd>: SW1</span>
+          <span><kbd>Esc</kbd>: SW2</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // 1. EXACT RGB565-TO-HEX COLOR PALETTE
+    // =========================================================================
+    const COL = {
+      BLACK:    "#000000",
+      WHITE:    "#FFFFFF",
+      RED:      "#FF0000",
+      GREEN:    "#00FF00",
+      LBLUE:    "#5ABEFF", // 0x5DFF
+      CYAN:     "#00FFFF",
+      YELLOW:   "#FFFF00",
+      ORANGE:   "#FFA500", // 0xFD20
+      MAGENTA:  "#FF00FF",
+      HDR_BG:   "#101410", // 0x10A2
+      SEL_BG:   "#202020", // 0x2104
+      EDIT_BG:  "#414041", // 0x4208
+      GRID:     "#414041", // 0x4208
+      GRID_DIM: "#101010", // 0x1082
+      MUTED:    "#7B7D7B", // 0x7BEF
+      LGRAY:    "#BDBEBD", // 0xBDF7
+      DGREEN:   "#006500", // 0x0320
+      ARGB_GRN: "#007D00", // 0x03E0
+      SRGB_GRY: "#525552"  // 0x52AA
+    };
+
+    const WAVE_NM = [405, 425, 450, 475, 515, 550, 555, 600, 640, 690, 745, 855];
+    const WAVE_LBL = ["405","425","450","475","515","550","555","600","640","690","745","855"];
+    const WAVE_COLS = [
+      "#7B00FF","#3900FF","#0000FF","#00BEFF","#00FF00","#83FF00",
+      "#FFFF00","#FFA500","#FF0000","#C50000","#8B0000","#949194"
+    ];
+
+    // =========================================================================
+    // 2. EMBEDDED 5x7 BITMAP FONT (Adafruit GFX glcdfont ASCII 32..126)
+    // =========================================================================
+    const FONT5X7 = [
+      0x00,0x00,0x00,0x00,0x00, // 32 ' '
+      0x00,0x00,0x5F,0x00,0x00, // 33 '!'
+      0x00,0x07,0x00,0x07,0x00, // 34 '"'
+      0x14,0x7F,0x14,0x7F,0x14, // 35 '#'
+      0x24,0x2A,0x7F,0x2A,0x12, // 36 '$'
+      0x23,0x13,0x08,0x64,0x62, // 37 '%'
+      0x36,0x49,0x56,0x20,0x50, // 38 '&'
+      0x00,0x08,0x07,0x03,0x00, // 39 '''
+      0x00,0x1C,0x22,0x41,0x00, // 40 '('
+      0x00,0x41,0x22,0x1C,0x00, // 41 ')'
+      0x2A,0x1C,0x7F,0x1C,0x2A, // 42 '*'
+      0x08,0x08,0x3E,0x08,0x08, // 43 '+'
+      0x00,0x80,0x70,0x30,0x00, // 44 ','
+      0x08,0x08,0x08,0x08,0x08, // 45 '-'
+      0x00,0x00,0x60,0x60,0x00, // 46 '.'
+      0x20,0x10,0x08,0x04,0x02, // 47 '/'
+      0x3E,0x51,0x49,0x45,0x3E, // 48 '0'
+      0x00,0x42,0x7F,0x40,0x00, // 49 '1'
+      0x72,0x49,0x49,0x49,0x46, // 50 '2'
+      0x21,0x41,0x49,0x4D,0x33, // 51 '3'
+      0x18,0x14,0x12,0x7F,0x10, // 52 '4'
+      0x27,0x45,0x45,0x45,0x39, // 53 '5'
+      0x3C,0x4A,0x49,0x49,0x31, // 54 '6'
+      0x41,0x21,0x11,0x09,0x07, // 55 '7'
+      0x36,0x49,0x49,0x49,0x36, // 56 '8'
+      0x46,0x49,0x49,0x29,0x1E, // 57 '9'
+      0x00,0x00,0x14,0x00,0x00, // 58 ':'
+      0x00,0x40,0x34,0x00,0x00, // 59 ';'
+      0x00,0x08,0x14,0x22,0x41, // 60 '<'
+      0x14,0x14,0x14,0x14,0x14, // 61 '='
+      0x00,0x41,0x22,0x14,0x08, // 62 '>'
+      0x02,0x01,0x59,0x09,0x06, // 63 '?'
+      0x3E,0x41,0x5D,0x59,0x4E, // 64 '@'
+      0x7C,0x12,0x11,0x12,0x7C, // 65 'A'
+      0x7F,0x49,0x49,0x49,0x36, // 66 'B'
+      0x3E,0x41,0x41,0x41,0x22, // 67 'C'
+      0x7F,0x41,0x41,0x41,0x3E, // 68 'D'
+      0x7F,0x49,0x49,0x49,0x41, // 69 'E'
+      0x7F,0x09,0x09,0x09,0x01, // 70 'F'
+      0x3E,0x41,0x41,0x51,0x73, // 71 'G'
+      0x7F,0x08,0x08,0x08,0x7F, // 72 'H'
+      0x00,0x41,0x7F,0x41,0x00, // 73 'I'
+      0x20,0x40,0x41,0x3F,0x01, // 74 'J'
+      0x7F,0x08,0x14,0x22,0x41, // 75 'K'
+      0x7F,0x40,0x40,0x40,0x40, // 76 'L'
+      0x7F,0x02,0x1C,0x02,0x7F, // 77 'M'
+      0x7F,0x04,0x08,0x10,0x7F, // 78 'N'
+      0x3E,0x41,0x41,0x41,0x3E, // 79 'O'
+      0x7F,0x09,0x09,0x09,0x06, // 80 'P'
+      0x3E,0x41,0x51,0x21,0x5E, // 81 'Q'
+      0x7F,0x09,0x19,0x29,0x46, // 82 'R'
+      0x26,0x49,0x49,0x49,0x32, // 83 'S'
+      0x03,0x01,0x7F,0x01,0x03, // 84 'T'
+      0x3F,0x40,0x40,0x40,0x3F, // 85 'U'
+      0x1F,0x20,0x40,0x20,0x1F, // 86 'V'
+      0x3F,0x40,0x38,0x40,0x3F, // 87 'W'
+      0x63,0x14,0x08,0x14,0x63, // 88 'X'
+      0x03,0x04,0x78,0x04,0x03, // 89 'Y'
+      0x61,0x59,0x49,0x4D,0x43, // 90 'Z'
+      0x00,0x7F,0x41,0x41,0x41, // 91 '['
+      0x02,0x04,0x08,0x10,0x20, // 92 '\'
+      0x00,0x41,0x41,0x41,0x7F, // 93 ']'
+      0x04,0x02,0x01,0x02,0x04, // 94 '^'
+      0x40,0x40,0x40,0x40,0x40, // 95 '_'
+      0x00,0x03,0x07,0x08,0x00, // 96 '`'
+      0x20,0x54,0x54,0x78,0x40, // 97 'a'
+      0x7F,0x28,0x44,0x44,0x38, // 98 'b'
+      0x38,0x44,0x44,0x44,0x28, // 99 'c'
+      0x38,0x44,0x44,0x28,0x7F, // 100 'd'
+      0x38,0x54,0x54,0x54,0x18, // 101 'e'
+      0x00,0x08,0x7E,0x09,0x02, // 102 'f'
+      0x18,0xA4,0xA4,0x9C,0x78, // 103 'g'
+      0x7F,0x08,0x04,0x04,0x78, // 104 'h'
+      0x00,0x44,0x7D,0x40,0x00, // 105 'i'
+      0x20,0x40,0x40,0x3D,0x00, // 106 'j'
+      0x7F,0x10,0x28,0x44,0x00, // 107 'k'
+      0x00,0x41,0x7F,0x40,0x00, // 108 'l'
+      0x7C,0x04,0x78,0x04,0x78, // 109 'm'
+      0x7C,0x08,0x04,0x04,0x78, // 110 'n'
+      0x38,0x44,0x44,0x44,0x38, // 111 'o'
+      0xFC,0x18,0x24,0x24,0x18, // 112 'p'
+      0x18,0x24,0x24,0x18,0xFC, // 113 'q'
+      0x7C,0x08,0x04,0x04,0x08, // 114 'r'
+      0x48,0x54,0x54,0x54,0x24, // 115 's'
+      0x04,0x04,0x3F,0x44,0x24, // 116 't'
+      0x3C,0x40,0x40,0x20,0x7C, // 117 'u'
+      0x1C,0x20,0x40,0x20,0x1C, // 118 'v'
+      0x3C,0x40,0x30,0x40,0x3C, // 119 'w'
+      0x44,0x28,0x10,0x28,0x44, // 120 'x'
+      0x4C,0x90,0x90,0x90,0x7C, // 121 'y'
+      0x44,0x64,0x54,0x4C,0x44, // 122 'z'
+      0x00,0x08,0x36,0x41,0x00, // 123 '{'
+      0x00,0x00,0x77,0x00,0x00, // 124 '|'
+      0x00,0x41,0x36,0x08,0x00, // 125 '}'
+      0x02,0x01,0x02,0x04,0x02  // 126 '~'
+    ];
+
+    // =========================================================================
+    // 3. PIXEL-ACCURATE ADAFRUIT_GFX CANVAS DRIVER (320x240)
+    // =========================================================================
+    const canvas = document.getElementById("tftCanvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.imageSmoothingEnabled = false;
+
+    const tft = {
+      cx: 0, cy: 0,
+      size: 1,
+      fg: COL.WHITE,
+      bg: null,
+      fillScreen(c) {
+        ctx.fillStyle = c;
+        ctx.fillRect(0, 0, 320, 240);
+      },
+      fillRect(x, y, w, h, c) {
+        ctx.fillStyle = c;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      },
+      drawPixel(x, y, c) {
+        ctx.fillStyle = c;
+        ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
+      },
+      drawFastHLine(x, y, w, c) {
+        ctx.fillStyle = c;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), 1);
+      },
+      drawFastVLine(x, y, h, c) {
+        ctx.fillStyle = c;
+        ctx.fillRect(Math.round(x), Math.round(y), 1, Math.round(h));
+      },
+      drawRect(x, y, w, h, c) {
+        this.drawFastHLine(x, y, w, c);
+        this.drawFastHLine(x, y + h - 1, w, c);
+        this.drawFastVLine(x, y, h, c);
+        this.drawFastVLine(x + w - 1, y, h, c);
+      },
+      drawRoundRect(x, y, w, h, r, c) {
+        x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+        this.drawFastHLine(x + r, y, w - 2 * r, c);
+        this.drawFastHLine(x + r, y + h - 1, w - 2 * r, c);
+        this.drawFastVLine(x, y + r, h - 2 * r, c);
+        this.drawFastVLine(x + w - 1, y + r, h - 2 * r, c);
+        this._drawCircleHelper(x + r, y + r, r, 1, c);
+        this._drawCircleHelper(x + w - r - 1, y + r, r, 2, c);
+        this._drawCircleHelper(x + w - r - 1, y + h - r - 1, r, 4, c);
+        this._drawCircleHelper(x + r, y + h - r - 1, r, 8, c);
+      },
+      fillRoundRect(x, y, w, h, r, c) {
+        x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+        this.fillRect(x + r, y, w - 2 * r, h, c);
+        this._fillCircleHelper(x + w - r - 1, y + r, r, 1, h - 2 * r - 1, c);
+        this._fillCircleHelper(x + r, y + r, r, 2, h - 2 * r - 1, c);
+      },
+      _drawCircleHelper(x0, y0, r, corner, c) {
+        let f = 1 - r, ddFx = 1, ddFy = -2 * r, x = 0, y = r;
+        while (x < y) {
+          if (f >= 0) { y--; ddFy += 2; f += ddFy; }
+          x++; ddFx += 2; f += ddFx;
+          if (corner & 0x4) { this.drawPixel(x0 + x, y0 + y, c); this.drawPixel(x0 + y, y0 + x, c); }
+          if (corner & 0x2) { this.drawPixel(x0 + x, y0 - y, c); this.drawPixel(x0 + y, y0 - x, c); }
+          if (corner & 0x8) { this.drawPixel(x0 - y, y0 + x, c); this.drawPixel(x0 - x, y0 + y, c); }
+          if (corner & 0x1) { this.drawPixel(x0 - y, y0 - x, c); this.drawPixel(x0 - x, y0 - y, c); }
+        }
+      },
+      _fillCircleHelper(x0, y0, r, corners, delta, c) {
+        let f = 1 - r, ddFx = 1, ddFy = -2 * r, x = 0, y = r;
+        let px = x, py = y;
+        delta++;
+        while (x < y) {
+          if (f >= 0) { y--; ddFy += 2; f += ddFy; }
+          x++; ddFx += 2; f += ddFx;
+          if (x < y + 1) {
+            if (corners & 1) this.drawFastVLine(x0 + x, y0 - y, 2 * y + delta, c);
+            if (corners & 2) this.drawFastVLine(x0 - x, y0 - y, 2 * y + delta, c);
+          }
+          if (y !== py) {
+            if (corners & 1) this.drawFastVLine(x0 + py, y0 - px, 2 * px + delta, c);
+            if (corners & 2) this.drawFastVLine(x0 - py, y0 - px, 2 * px + delta, c);
+            py = y;
+          }
+          px = x;
+        }
+      },
+      drawLine(x0, y0, x1, y1, c) {
+        x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+        let dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+        let dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+        let err = dx + dy;
+        ctx.fillStyle = c;
+        while (true) {
+          ctx.fillRect(x0, y0, 1, 1);
+          if (x0 === x1 && y0 === y1) break;
+          let e2 = 2 * err;
+          if (e2 >= dy) { err += dy; x0 += sx; }
+          if (e2 <= dx) { err += dx; y0 += sy; }
+        }
+      },
+      drawCircle(x0, y0, r, c) {
+        x0 = Math.round(x0); y0 = Math.round(y0);
+        let f = 1 - r, ddFx = 1, ddFy = -2 * r, x = 0, y = r;
+        this.drawPixel(x0, y0 + r, c); this.drawPixel(x0, y0 - r, c);
+        this.drawPixel(x0 + r, y0, c); this.drawPixel(x0 - r, y0, c);
+        while (x < y) {
+          if (f >= 0) { y--; ddFy += 2; f += ddFy; }
+          x++; ddFx += 2; f += ddFx;
+          this.drawPixel(x0 + x, y0 + y, c); this.drawPixel(x0 - x, y0 + y, c);
+          this.drawPixel(x0 + x, y0 - y, c); this.drawPixel(x0 - x, y0 - y, c);
+          this.drawPixel(x0 + y, y0 + x, c); this.drawPixel(x0 - y, y0 + x, c);
+          this.drawPixel(x0 + y, y0 - x, c); this.drawPixel(x0 - y, y0 - x, c);
+        }
+      },
+      fillCircle(x0, y0, r, c) {
+        x0 = Math.round(x0); y0 = Math.round(y0);
+        this.drawFastVLine(x0, y0 - r, 2 * r + 1, c);
+        this._fillCircleHelper(x0, y0, r, 3, 0, c);
+      },
+      setCursor(x, y) { this.cx = Math.round(x); this.cy = Math.round(y); },
+      setTextSize(s) { this.size = s; },
+      setTextColor(fg, bg = null) { this.fg = fg; this.bg = bg; },
+      print(str) {
+        const s = String(str);
+        const sz = this.size;
+        for (let i = 0; i < s.length; i++) {
+          let code = s.charCodeAt(i);
+          if (code < 32 || code > 126) code = 32;
+          const base = (code - 32) * 5;
+          if (this.bg !== null) {
+            ctx.fillStyle = this.bg;
+            ctx.fillRect(this.cx, this.cy, 6 * sz, 8 * sz);
+          }
+          ctx.fillStyle = this.fg;
+          for (let col = 0; col < 5; col++) {
+            const line = FONT5X7[base + col];
+            for (let row = 0; row < 8; row++) {
+              if ((line >> row) & 1) {
+                ctx.fillRect(this.cx + col * sz, this.cy + row * sz, sz, sz);
+              }
+            }
+          }
+          this.cx += 6 * sz;
+          if (this.cx >= 320) break; // setTextWrap(false)
+        }
+      }
+    };
+
+    // =========================================================================
+    // 4. FIRMWARE CONSTANTS, PROFILES & COLORIMETRY
+    // =========================================================================
+    const SCREEN = {
+      SPLASH: 0,
+      HOME: 1,
+      GENERAL_TEST: 2,
+      ROLLER_TEST: 3,
+      SPECTRO_TEST: 4,
+      POWER_CFG: 5,
+      WHITE_CALIB: 6,
+      WHITE_USE: 7,
+      SPECTRUM_PLOT: 8,
+      GAMUT_INFO: 9,
+      WHITE_PLOT: 10,
+      CALIB_WIZARD: 11
+    };
+
+    const SCREEN_NAMES = [
+      "BOOT_SPLASH","HOME","1_GENERAL_TEST","2_ROLLER_TEST","3_SPECTRO_TEST",
+      "4_POWER_CFG","5_WHITE_CALIB","6_WHITE_USE","SPECTRUM_PLOT",
+      "GAMUT_INFO","WHITE_PLOT","CALIB_WIZARD"
+    ];
+
+    const VISIBLE_ROWS = 8;
+    const COL_LABEL_X = 18;
+    const COL_VALUE_X = 164;
+    const PWM_MAX_DUTY = 2047;
+
+    const WHITE_PROF_PL = [
+      "D50 (5000K)","D55 (5500K)","D65 (6500K)","D75 (7500K)",
+      "3200K TUNG ","2856K IL.A ","ILUM. E    ","C-41 (FILM)","BALANS RGB "
+    ];
+    const WHITE_PROF_EN = [
+      "D50 (5000K)","D55 (5500K)","D65 (6500K)","D75 (7500K)",
+      "3200K TUNG ","2856K IL.A ","ILLUM. E   ","C-41 (FILM)","RGB BALANCE"
+    ];
+    const WHITE_PROF_SHORT = ["D50","D55","D65","D75","3200K","2856K","IL.E","C-41","BAL"];
+    const WHITE_TARGET_X10K = [3457,3324,3127,2990,4234,4476,3333,3324,3333];
+    const WHITE_TARGET_Y10K = [3585,3474,3290,3149,3990,4074,3333,3474,3333];
+    const WHITE_PROF_MODE = [0,0,0,0,0,0,0,0,1]; // 0=CIE_XY, 1=BAL_RGB
+
+    const kCieX = [0.0187,0.1941,0.3375,0.1854,0.0439,0.7397,0.0000,1.9195,0.8093,0.0411];
+    const kCieY = [0.0005,0.0066,0.0383,0.1474,0.9183,1.7027,0.0000,1.1433,0.3171,0.0149];
+    const kCieZ = [0.0873,0.9256,1.7538,1.3405,0.1659,0.0146,0.0000,0.0014,0.0000,0.0000];
+
+    const MICROSTEPS = [1,2,4,8,16,32,64,128,256];
+    const BATCH_OPTS = [1,6,12,24,36];
+
+    // Realistic 12-band spectra [0=R, 1=G, 2=B, 3=W Bridgelux Thrive 5700K]
+    const BASE_SPECTRA = [
+      [12, 15, 18, 22, 30, 48, 85, 620, 4850, 920, 95, 18],      // RED (640nm)
+      [14, 20, 65, 380, 4620, 1450, 1120, 95, 25, 14, 10, 8],    // GREEN (515nm)
+      [160, 1280, 4920, 980, 140, 32, 24, 14, 10, 8, 6, 5],      // BLUE (450nm)
+      [340, 1650, 3120, 2750, 3380, 3890, 4120, 3960, 3420, 1840, 420, 65] // WHITE 5700K Thrive
+    ];
+
+    const BASE_CURVES = [
+      [14,27,40,54,67,80,93,107,120,133,146,159,172,184,197,209,221,233,244,255],
+      [13,26,39,53,66,79,92,106,119,132,145,158,171,183,196,208,220,232,243,254],
+      [15,28,42,55,69,82,96,109,122,135,148,161,174,186,199,211,223,234,245,255],
+      [13,26,39,52,65,78,91,104,117,130,143,156,169,182,195,207,219,231,243,254]
+    ];
+
+    // =========================================================================
+    // 5. FIRMWARE RUNTIME STATE
+    // =========================================================================
+    const state = {
+      uiLangEn: (() => {
+        try {
+          const saved = localStorage.getItem("spectrilux_langEn");
+          return saved === null ? true : saved === "1";
+        } catch { return true; }
+      })(),
+      screen: SCREEN.SPLASH,
+      splashUntil: performance.now() + 3000,
+      homeSelection: 0,
+      currentMenu: 0,
+      menuTopIndex: 0,
+      editMode: false,
+
+      // PWM & LEDs
+      pwmFreqHz: 35000,
+      ceilingPct: [100, 100, 100, 100], // W, R, G, B
+      ledPermille: [0, 0, 0, 0],        // 0..400 (0.25% steps) for Gen/Spectro
+      activeRgb01: null,                // [r,g,b] in 0..1000 (0.1% steps) when White Calib/Use active
+      thermalLockout: false,
+      nvsDirty: false,
+
+      // General Test peripherals
+      shutterIntervalEn: false,
+      shutterPinActive: false,
+      shutterPhaseStart: 0,
+      drvMode: 0, // 0=OFF, 1=FWD, 2=REV, 3=BRAKE
+      auxCh: [
+        { mode: 0, dutyPct: 50, freqDeciHz: 10 },
+        { mode: 0, dutyPct: 50, freqDeciHz: 10 }
+      ],
+      jtagEfuseBurned: false,
+      jtagEfuseArmed: false,
+
+      // Rollers / TMC2209
+      tmcMode: 0, // 0=OFF, 1=CW, 2=CCW, 3=HOLD
+      mstepIdx: 3, // 1/8
+      tmcSpeedHz: 1200,
+      tmcStallThresh: 80,
+      liveSgResult: 184,
+      tmcStepCount: 0,
+      encoderJogMode: false,
+      filmJammedFlag: false,
+      calibratedFrameSteps: 3000,
+      calibratedGapSteps: 200,
+      calibratedPitchSteps: 3200,
+      batchIdx: 1, // 6 frames
+      batchState: 0, // 0=IDLE, 1=MOVING, 2=SHUTTER, 3=SETTLE
+      batchCurrentFrame: 0,
+      batchTotalFrames: 0,
+      batchTimer: 0,
+
+      // Calib Wizard
+      calibStep: 0, // 0=PULL, 1=F1_START, 2=F1_END, 3=F2_START, 4=SUMMARY
+      calibTimer: 0,
+      calibPos1: 0,
+      calibPos2: 0,
+      calibPos3: 0,
+
+      // Probe ESP-NOW & Spectrometer
+      probeMode: "ok", // "ok" | "off" | "fault"
+      battSocPct: 87,
+      battVoltageMv: 4080,
+      specData: {
+        calPermille: [312, 288, 304, 340],
+        calcLuxX10: 14820,
+        calcCctKelvin: 5680,
+        qualityFlags: 0,
+        ledSpectrum: BASE_SPECTRA.map(a => a.slice()),
+        powerCurve: BASE_CURVES.map(a => a.slice())
+      },
+      singleChPreview: 0, // 0=OFF,1=R,2=G,3=B,4=W
+      plotViewMode: 0,    // 0..5
+      gamutPageMode: 0,   // 0..3
+
+      // Sweep simulation (Window 3)
+      sweepState: 0, // 0=IDLE, 1=ACTIVE, 2=COOL
+      sweepCh: 0,
+      sweepStep: 0,
+      sweepTimer: 0,
+      sweepNoProbe: false,
+      liveStepSpec: new Array(12).fill(0),
+
+      // White Calibration (Window 5) & White Use (Window 6)
+      whiteCalTbl: Array.from({ length: 9 }, () =>
+        Array.from({ length: 10 }, () => ({
+          valid: 0, flags: 0, rgb: [0,0,0], luxX10: 0, cctK: 0,
+          measX: 3127, measY: 3290, err10k: 0, spec: new Array(12).fill(0)
+        }))
+      ),
+      wCalProfIdx: 2, // D65
+      wCalTierIdx: 4, // 50%
+      liveCalState: 0, // 0=IDLE, 1=DARK, 2=ACTIVE
+      liveCalProfRun: 2,
+      liveCalTierRun: 4,
+      liveCalStep: 0,
+      liveCalTimer: 0,
+      liveCalNoProbe: false,
+      liveCalSensorFault: false,
+      liveWorkRgb: [500, 500, 500],
+      liveWorkLuxX10: 0,
+      liveWorkCctK: 0,
+      liveWorkMeasX: 3127,
+      liveWorkMeasY: 3290,
+      liveWorkErr10k: 9999,
+
+      wUseProfIdx: 2, // D65
+      wUseTierIdx: -1, // -1 = OFF
+      whitePlotSubView: 0, // 0=Spectrum, 1=CIE Zoom
+      whitePlotReturn: SCREEN.WHITE_CALIB
+    };
+
+    function tr(pl, en) {
+      return state.uiLangEn ? en : pl;
+    }
+
+    function profName(idx) {
+      return state.uiLangEn ? WHITE_PROF_EN[idx] : WHITE_PROF_PL[idx];
+    }
+
+    // Mix synthetic 12-band spectrum from RGB 0.1% values (0..1000)
+    function synthRgbSpectrum(r01, g01, b01) {
+      const out = new Array(12);
+      for (let w = 0; w < 12; w++) {
+        const v = (BASE_SPECTRA[0][w] * r01 + BASE_SPECTRA[1][w] * g01 + BASE_SPECTRA[2][w] * b01) / 1000;
+        out[w] = Math.min(65000, Math.round(v));
+      }
+      return out;
+    }
+
+    // Pre-seed realistic calibrated profiles: D65 (20,50,80%), D55 (50%), D50 (40%), C-41 (50%)
+    function seedWhiteProfiles() {
+      const seeds = [
+        { p: 2, t: 1, rgb: [184, 212, 204], cct: 6510, lux: 2450, mx: 3125, my: 3292, err: 3 },  // D65 20%
+        { p: 2, t: 4, rgb: [462, 528, 510], cct: 6495, lux: 6180, mx: 3129, my: 3288, err: 3 },  // D65 50%
+        { p: 2, t: 7, rgb: [740, 842, 818], cct: 6505, lux: 9840, mx: 3126, my: 3291, err: 2 },  // D65 80%
+        { p: 1, t: 4, rgb: [518, 512, 470], cct: 5508, lux: 6040, mx: 3322, my: 3476, err: 3 },  // D55 50%
+        { p: 0, t: 3, rgb: [452, 408, 340], cct: 5005, lux: 4680, mx: 3459, my: 3583, err: 3 },  // D50 40%
+        { p: 7, t: 4, rgb: [315, 495, 690], cct: 5490, lux: 5420, mx: 3326, my: 3471, err: 4 }   // C-41 50%
+      ];
+      for (const s of seeds) {
+        const slot = state.whiteCalTbl[s.p][s.t];
+        slot.valid = 1;
+        slot.flags = 0x80;
+        slot.rgb = s.rgb.slice();
+        slot.cctK = s.cct;
+        slot.luxX10 = s.lux;
+        slot.measX = s.mx;
+        slot.measY = s.my;
+        slot.err10k = s.err;
+        slot.spec = synthRgbSpectrum(s.rgb[0], s.rgb[1], s.rgb[2]);
+      }
+    }
+    seedWhiteProfiles();
+
+    // =========================================================================
+    // 6. HELPER MATH: DUTY, COLORIMETRY, SUTHERLAND-HODGMAN GAMUT
+    // =========================================================================
+    function ceilingDuty(chIdx) {
+      return Math.round((state.ceilingPct[chIdx] * PWM_MAX_DUTY) / 100);
+    }
+
+    function permilleToDuty(chIdx, steps025) {
+      if (steps025 <= 0) return 0;
+      const c = ceilingDuty(chIdx);
+      if (steps025 >= 400) return c;
+      return Math.max(1, Math.round((steps025 * c) / 400));
+    }
+
+    function permille01ToDuty(chIdx, steps01) {
+      if (steps01 <= 0) return 0;
+      const c = ceilingDuty(chIdx);
+      if (steps01 >= 1000) return c;
+      return Math.max(1, Math.round((steps01 * c) / 1000));
+    }
+
+    function countCalibratedTiers(pIdx) {
+      let c = 0;
+      for (let t = 0; t < 10; t++) if (state.whiteCalTbl[pIdx][t].valid) c++;
+      return c;
+    }
+
+    function findNearestCalibratedTier(pIdx, target) {
+      if (target < 0) return -1;
+      if (target < 10 && state.whiteCalTbl[pIdx][target].valid) return target;
+      for (let d = 1; d < 10; d++) {
+        if (target - d >= 0 && state.whiteCalTbl[pIdx][target - d].valid) return target - d;
+        if (target + d < 10 && state.whiteCalTbl[pIdx][target + d].valid) return target + d;
+      }
+      return -1;
+    }
+
+    function stepWhiteUseTier(pIdx, cur, dir) {
+      if (dir > 0) {
+        for (let t = cur + 1; t < 10; t++) if (state.whiteCalTbl[pIdx][t].valid) return t;
+        return cur;
+      } else {
+        for (let t = cur - 1; t >= 0; t--) if (state.whiteCalTbl[pIdx][t].valid) return t;
+        return -1;
+      }
+    }
+
+    function computeChannelCieXY(chIdx) {
+      const spec = state.specData.ledSpectrum[chIdx];
+      const isW = chIdx === 3;
+      let maxV = 0;
+      for (let w = 0; w < 10; w++) if (spec[w] > maxV) maxV = spec[w];
+      const floor = isW ? 0 : Math.floor(maxV / 50);
+      let X = 0, Y = 0, Z = 0;
+      for (let w = 0; w < 10; w++) {
+        const v = spec[w] > floor ? (spec[w] - floor) : 0;
+        X += v * kCieX[w]; Y += v * kCieY[w]; Z += v * kCieZ[w];
+      }
+      const sum = X + Y + Z;
+      if (sum > 0.01) return { x: X / sum, y: Y / sum, sumY: Math.max(1, Y) };
+      return { x: 0.3127, y: 0.3290, sumY: 1 };
+    }
+
+    function findChannelPeakNm(chIdx) {
+      const spec = state.specData.ledSpectrum[chIdx];
+      let maxV = 0, bestW = 0;
+      for (let w = 0; w < 12; w++) if (spec[w] > maxV) { maxV = spec[w]; bestW = w; }
+      const floor = Math.floor(maxV / 40);
+      let sumAll = 0;
+      for (let w = 0; w < 12; w++) if (spec[w] > floor) sumAll += (spec[w] - floor);
+      let band = spec[bestW] > floor ? (spec[bestW] - floor) : 0;
+      if (bestW > 0 && spec[bestW - 1] > floor) band += (spec[bestW - 1] - floor);
+      if (bestW < 11 && spec[bestW + 1] > floor) band += (spec[bestW + 1] - floor);
+      return { nm: WAVE_NM[bestW], purity: sumAll > 0 ? Math.min(100, (band * 100) / sumAll) : 0 };
+    }
+
+    function cieCross(a, b, p) { return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x); }
+    function cieArea(pts) {
+      if (pts.length < 3) return 0;
+      let s = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const j = (i + 1) % pts.length;
+        s += pts[i].x * pts[j].y - pts[j].x * pts[i].y;
+      }
+      return 0.5 * Math.abs(s);
+    }
+
+    function computeGamutMetrics(ledTriIn, refTri) {
+      let poly = ledTriIn.map(p => ({ ...p }));
+      if (cieCross(poly[0], poly[1], poly[2]) < 0) [poly[1], poly[2]] = [poly[2], poly[1]];
+      const areaLed = cieArea(poly);
+      const areaRef = Math.max(1e-6, cieArea(refTri));
+      for (let e = 0; e < 3; e++) {
+        const A = refTri[e], B = refTri[(e + 1) % 3];
+        const out = [];
+        for (let i = 0; i < poly.length; i++) {
+          const S = poly[i], E = poly[(i + 1) % poly.length];
+          const dS = cieCross(A, B, S), dE = cieCross(A, B, E);
+          if (dS >= 0 && dE >= 0) out.push(E);
+          else if (dS >= 0 && dE < 0) {
+            const t = dS / (dS - dE);
+            out.push({ x: S.x + t * (E.x - S.x), y: S.y + t * (E.y - S.y) });
+          } else if (dS < 0 && dE >= 0) {
+            const t = dS / (dS - dE);
+            out.push({ x: S.x + t * (E.x - S.x), y: S.y + t * (E.y - S.y) }, E);
+          }
+        }
+        poly = out;
+        if (!poly.length) break;
+      }
+      return {
+        areaPct: (areaLed / areaRef) * 100,
+        covPct: Math.min(100, (cieArea(poly) / areaRef) * 100)
+      };
+    }
+
+    function padL(v, n) { return String(v).padStart(n, " "); }
+    function padZ(v, n) { return String(v).padStart(n, "0"); }
+
+    // =========================================================================
+    // 7. MENU LABELS (PL & EN)
+    // =========================================================================
+    const GEN_LABELS_PL = ["WHITE CRI  ","RED        ","GREEN      ","BLUE       ","MIGAWKA    ","DRV8220    ","IO1 TRYB   ","IO1 WYPEL. ","IO1 FREQ   ","IO8 TRYB   ","IO8 WYPEL. ","IO8 FREQ   ","JTAG EFUSE ","TMC RUCH   ","[ZERUJ LED]","[<< POWROT]"];
+    const GEN_LABELS_EN = ["WHITE CRI  ","RED        ","GREEN      ","BLUE       ","SHUTTER    ","DRV8220    ","IO1 MODE   ","IO1 DUTY   ","IO1 FREQ   ","IO8 MODE   ","IO8 DUTY   ","IO8 FREQ   ","JTAG EFUSE ","TMC MOVE   ","[LEDS OFF] ","[<< BACK]  "];
+
+    const ROL_LABELS_PL = ["ENKODER 18*","MIKROKROKI ","PREDKOSC   ","STALLGUARD ","[KALIBRUJ] ","SZER.KLATKI","SZER.SZCZEL","SKOK RAZEM ","SERIA KLAT.","[START SKN]","RUCH CIAGLY","[<< POWROT]"];
+    const ROL_LABELS_EN = ["JOG 18 DEG ","MICROSTEPS ","SPEED      ","STALLGUARD ","[CALIBRATE]","FRAME WIDTH","GAP WIDTH  ","TOTAL PITCH","BATCH COUNT","[START SCN]","CONT. MOVE ","[<< BACK]  "];
+
+    const SPC_LABELS_PL = ["SONDA STAN ","[START POM]","[WYKRES WID]","[TABELE CIE]","TEST KANALU","BALANS RGB ","MOC WHITE  ","WHITE LX/K ","[<< POWROT]"];
+    const SPC_LABELS_EN = ["PROBE STAT ","[START SWP]","[SPECTRUM] ","[CIE TABLE]","CH PREVIEW ","RGB BALANCE","WHITE PWR  ","WHITE LX/K ","[<< BACK]  "];
+
+    const PWR_LABELS_PL = ["PWM 30-38k ","SUFIT WHITE","SUFIT RED  ","SUFIT GREEN","SUFIT BLUE ","JEZYK UI   ","[RESET 100]","[ZAPIS NVS]","[<< POWROT]"];
+    const PWR_LABELS_EN = ["PWM 30-38k ","LIMIT WHITE","LIMIT RED  ","LIMIT GREEN","LIMIT BLUE ","UI LANGUAGE","[RESET 100]","[SAVE NVS] ","[<< BACK]  "];
+
+    const WCL_LABELS_PL = ["SONDA STAN ","PROFIL     ","MOC PROGU  ","[KALIBRUJ] ","[WYKRES/CIE]","WYNIK RGB  ","CCT/LX/dXY ","[USUN PROG]","[<< POWROT]"];
+    const WCL_LABELS_EN = ["PROBE STAT ","PROFILE    ","POWER TIER ","[CALIBRATE]","[PLOT / CIE]","RGB RESULT ","CCT/LX/dXY ","[DEL TIER] ","[<< BACK]  "];
+
+    const WUS_LABELS_PL = ["PROFIL BIEL","MOC CO 10% ","AKTYW. RGB ","CCT/LX/dXY ","PROGI SKAL.","[WYKRES/CIE]","[WYLACZ LED]","[<< POWROT]"];
+    const WUS_LABELS_EN = ["WHITE PROF ","PWR 10% ST ","ACTIVE RGB ","CCT/LX/dXY ","CAL. TIERS ","[PLOT / CIE]","[LEDS OFF] ","[<< BACK]  "];
+
+    function getActiveMenuCount() {
+      switch (state.screen) {
+        case SCREEN.GENERAL_TEST: return 16;
+        case SCREEN.ROLLER_TEST:  return 12;
+        case SCREEN.SPECTRO_TEST: return 9;
+        case SCREEN.POWER_CFG:    return 9;
+        case SCREEN.WHITE_CALIB:  return 9;
+        case SCREEN.WHITE_USE:    return 8;
+        default: return 1;
+      }
+    }
+
+    // =========================================================================
+    // 8. SCREEN RENDERERS (ALL 11 SCREENS)
+    // =========================================================================
+    function drawSplashScreen() {
+      tft.fillScreen(COL.BLACK);
+      tft.drawRoundRect(14, 42, 292, 138, 8, COL.HDR_BG);
+      tft.setTextSize(2);
+      tft.setTextColor(COL.CYAN);
+      tft.setCursor(46, 66);
+      tft.print("SPECTRILUX V26-0526");
+
+      tft.setTextSize(1);
+      tft.setTextColor(COL.WHITE);
+      tft.setCursor(73, 102);
+      tft.print("Firmware v2.9-rc1 (GNU GPLv3)");
+
+      tft.setTextColor(COL.YELLOW);
+      tft.setCursor(52, 128);
+      tft.print("(c) 2026 Szymon Sobon / Bobsonic Lab");
+
+      tft.setTextColor(COL.LGRAY);
+      tft.setCursor(58, 152);
+      tft.print("github.com/BOBSONIC-LAB/Spectrilux");
+
+      tft.setTextColor(COL.MUTED);
+      tft.setCursor(112, 216);
+      tft.print(tr("SW1 / SW2: Pomin", "SW1 / SW2: Skip"));
+    }
+
+    function drawHomeCard(i, sel) {
+      const titlesPl = ["1.OGOLNY","2.ROLKI","3.SPEKTR","4.MOC/PWM","5.KAL.BIE","6.PROFILE"];
+      const titlesEn = ["1.GENERAL","2.ROLLERS","3.SPECTRO","4.PWR/CFG","5.W.CALIB","6.PROFILE"];
+      const sub1Pl = ["LED W+RGB, Migawka","Enkoder 18st, 1-36kl","Skan 4x70s R/G/B/W","Sufit 1%, Jezyk PL/EN","9 profili x 10-100%","D50/D55/D65/C-41..."];
+      const sub1En = ["LED W+RGB, Shutter","Jog 18deg, 1-36 fr","4x70s R/G/B/W Sweep","Limit 1%, Lang PL/EN","9 profiles x 10-100%","D50/D55/D65/C-41..."];
+      const sub2Pl = ["IO1/IO8, DRV, TMC","Kreator klatki 35mm","Wykresy + Gamut CIE","PWM 11b 30-38kHz NVS","Kalibr. 0.1% + CIE","Skalibrowane co 10%"];
+      const sub2En = ["IO1/IO8, DRV, TMC","35mm Frame Wizard","Plots + CIE Gamut","PWM 11b 30-38kHz NVS","0.1% Calib + CIE","Calibrated 10% step"];
+      const cols = [COL.CYAN, COL.ORANGE, COL.GREEN, COL.YELLOW, COL.MAGENTA, COL.LBLUE];
+
+      const col = i % 2, row = Math.floor(i / 2);
+      const x = 6 + col * 157, y = 32 + row * 62, w = 151, h = 56;
+      const bg = sel ? COL.SEL_BG : COL.BLACK;
+      const brd = sel ? cols[i] : COL.GRID;
+
+      tft.fillRoundRect(x, y, w, h, 5, bg);
+      tft.drawRoundRect(x, y, w, h, 5, brd);
+      if (sel) tft.drawRoundRect(x + 1, y + 1, w - 2, h - 2, 4, brd);
+
+      tft.setCursor(x + 6, y + 6);
+      tft.setTextSize(2);
+      tft.setTextColor(sel ? cols[i] : COL.WHITE, bg);
+      tft.print(sel ? ">" : " ");
+      tft.print(state.uiLangEn ? titlesEn[i] : titlesPl[i]);
+
+      tft.setTextSize(1);
+      tft.setTextColor(COL.LGRAY, bg);
+      tft.setCursor(x + 8, y + 27);
+      tft.print(state.uiLangEn ? sub1En[i] : sub1Pl[i]);
+      tft.setCursor(x + 8, y + 40);
+      tft.print(state.uiLangEn ? sub2En[i] : sub2Pl[i]);
+    }
+
+    function drawHomeScreen() {
+      tft.fillScreen(COL.BLACK);
+      tft.fillRect(0, 0, 320, 28, COL.HDR_BG);
+      tft.setCursor(8, 6);
+      tft.setTextSize(2);
+      tft.setTextColor(COL.WHITE);
+      tft.print(tr("MENU GLOWNE (1-6)", "MAIN MENU (1-6)"));
+
+      tft.setTextSize(1);
+      tft.setTextColor(COL.CYAN);
+      tft.setCursor(220, 5);
+      tft.print("Spectrilux v2.9");
+      tft.setTextColor(COL.LGRAY);
+      tft.setCursor(220, 15);
+      tft.print("(c)2026 S.Sobon");
+
+      for (let i = 0; i < 6; i++) drawHomeCard(i, state.homeSelection === i);
+
+      tft.setCursor(8, 224);
+      tft.setTextSize(1);
+      tft.setTextColor(COL.MUTED);
+      const khz = (state.pwmFreqHz / 1000).toFixed(1);
+      tft.print(`${tr("PWM:", "PWM:")}${khz}kHz | ${tr("Sufit", "Limit")} W${state.ceilingPct[0]} R${state.ceilingPct[1]} G${state.ceilingPct[2]} B${state.ceilingPct[3]}%`);
+    }
+
+    function drawHeaderBanner() {
+      if (state.filmJammedFlag) {
+        tft.fillRect(0, 0, 320, 30, COL.RED);
+        tft.setCursor(8, 7);
+        tft.setTextSize(2);
+        tft.setTextColor(COL.WHITE);
+        tft.print(tr("! ZACIECIE FILMU (STALL) !", "! FILM JAMMED (STALL) !"));
+        return;
+      }
+      if (state.batchState !== 0) {
+        tft.fillRect(0, 0, 320, 30, COL.DGREEN);
+        tft.setCursor(8, 7);
+        tft.setTextSize(2);
+        tft.setTextColor(COL.WHITE);
+        tft.print(`${tr("SKAN: KLATKA", "SCAN: FRAME")} ${state.batchCurrentFrame}/${state.batchTotalFrames}`);
+        return;
+      }
+      tft.fillRect(0, 0, 320, 30, COL.HDR_BG);
+      tft.setCursor(8, 7);
+      tft.setTextSize(2);
+      tft.setTextColor(COL.WHITE);
+      const titles = {
+        [SCREEN.GENERAL_TEST]: tr("1. TEST OGOLNY", "1. GENERAL TEST"),
+        [SCREEN.ROLLER_TEST]:  tr("2. TEST ROLEK", "2. ROLLER TEST"),
+        [SCREEN.SPECTRO_TEST]: tr("3. SPEKTROMETR", "3. SPECTROMETER"),
+        [SCREEN.POWER_CFG]:    tr("4. MOC I PWM LED", "4. PWR / CONFIG"),
+        [SCREEN.WHITE_CALIB]:  tr("5. KALIBR. BIELI", "5. WHITE CALIB"),
+        [SCREEN.WHITE_USE]:    tr("6. PROFILE BIELI", "6. WHITE PROF.")
+      };
+      tft.print(titles[state.screen] || "");
+
+      const tempOk = !state.thermalLockout;
+      tft.fillRect(212, 5, 103, 20, tempOk ? COL.DGREEN : COL.RED);
+      tft.setCursor(218, 9);
+      tft.setTextSize(1);
+      tft.setTextColor(COL.WHITE);
+      tft.print(tempOk ? "TMP302: OK" : "TMP302: ALARM!");
+    }
+
+    function drawProbeStatusValue(y, bg) {
+      if (state.probeMode === "off") {
+        tft.setTextColor(COL.YELLOW, bg);
+        tft.print(tr("SZUKAM...", "SEARCHING"));
+      } else {
+        const fault = state.probeMode === "fault";
+        tft.setTextSize(1);
+        tft.setCursor(COL_VALUE_X, y + 7);
+        tft.setTextColor(fault ? COL.RED : COL.GREEN, bg);
+        tft.print(fault
+          ? `${tr("CZUJNIK!", "SENSOR!")} ${state.battSocPct}% (${state.battVoltageMv}mV)`
+          : `OK ${state.battSocPct}% (${state.battVoltageMv}mV)`);
+      }
+    }
+
+    function drawRowValue(idx, y, bg) {
+      if (state.screen === SCREEN.GENERAL_TEST) {
+        if (idx <= 3) {
+          const p = state.ledPermille[idx];
+          const duty = permilleToDuty(idx, p);
+          tft.setTextSize(1);
+          tft.setCursor(COL_VALUE_X, y + 7);
+          tft.print(`${padL(Math.floor(p / 4), 3)}.${padZ((p % 4) * 25, 2)}% (${padL(duty, 4)})`);
+        } else if (idx === 4) {
+          tft.setTextColor(state.shutterIntervalEn ? (state.shutterPinActive ? COL.GREEN : COL.YELLOW) : COL.MUTED, bg);
+          tft.print(!state.shutterIntervalEn ? tr("WYLACZONA  ", "OFF        ") : (state.shutterPinActive ? tr("1s ON (AKT)", "1s ON (ACT)") : tr("5s PRZERWA.", "5s PAUSE...")));
+        } else if (idx === 5) {
+          const n = state.uiLangEn ? ["OFF (0/0)  ","FWD (1/0)  ","REV (0/1)  ","BRAKE (1/1)"] : ["OFF (0/0)  ","PRZOD (1/0)","TYL (0/1)  ","HAMUL.(1/1)"];
+          tft.setTextColor(state.drvMode === 0 ? COL.MUTED : COL.GREEN, bg);
+          tft.print(n[state.drvMode]);
+        } else if (idx === 6 || idx === 9) {
+          const ch = state.auxCh[idx === 6 ? 0 : 1];
+          const n = state.uiLangEn ? ["OFF (LOW)  ","ON (HIGH)  ","PWM ACTIVE "] : ["OFF (LOW)  ","ON (HIGH)  ","PWM AKTYWNY"];
+          tft.setTextColor(ch.mode === 0 ? COL.MUTED : COL.GREEN, bg);
+          tft.print(n[ch.mode]);
+        } else if (idx === 7 || idx === 10) {
+          const ch = state.auxCh[idx === 7 ? 0 : 1];
+          tft.print(`${padL(ch.dutyPct, 3)} %`);
+        } else if (idx === 8 || idx === 11) {
+          const ch = state.auxCh[idx === 8 ? 0 : 1];
+          tft.print(`${Math.floor(ch.freqDeciHz / 10)}.${ch.freqDeciHz % 10} Hz`);
+        } else if (idx === 12) {
+          tft.setTextSize(1);
+          tft.setCursor(COL_VALUE_X, y + 7);
+          if (state.jtagEfuseBurned) { tft.setTextColor(COL.GREEN, bg); tft.print(tr("WYPALONY (IO39-42)", "BURNED (IO39-42)")); }
+          else if (state.jtagEfuseArmed) { tft.setTextColor(COL.RED, bg); tft.print(tr("[SW1=POTWIERDZ!]", "[SW1=CONFIRM!]")); }
+          else { tft.setTextColor(COL.YELLOW, bg); tft.print(tr("[WYPAL DIS_PAD_JTAG]", "[BURN DIS_PAD_JTAG]")); }
+        } else if (idx === 13) {
+          const n = state.uiLangEn ? ["OFF (FREE) ","CW (RIGHT) ","CCW (LEFT) ","HOLD       "] : ["WYL. (FREE)","PRAWO (CW) ","LEWO (CCW) ","TRZYMAJ    "];
+          tft.setTextColor(state.tmcMode === 0 ? COL.MUTED : COL.GREEN, bg);
+          tft.print(n[state.tmcMode]);
+        }
+      } else if (state.screen === SCREEN.ROLLER_TEST) {
+        if (idx === 0) {
+          tft.setTextColor(state.encoderJogMode ? COL.GREEN : COL.MUTED, bg);
+          tft.print(state.encoderJogMode ? tr("AKTYWNY 18*", "ACTIVE 18* ") : tr("WYL (KLIK) ", "OFF (CLICK)"));
+        } else if (idx === 1) {
+          tft.setTextColor(COL.YELLOW, bg);
+          tft.print(`1/${String(MICROSTEPS[state.mstepIdx]).padEnd(3, " ")} ${tr("kr.", "st.")}`);
+        } else if (idx === 2) {
+          tft.print(`${padL(state.tmcSpeedHz, 5)} Hz`);
+        } else if (idx === 3) {
+          tft.print(state.tmcStallThresh === 0
+            ? `${tr("WYL", "OFF")} SG:${String(state.liveSgResult).padEnd(4, " ")}`
+            : `P:${String(state.tmcStallThresh * 2).padEnd(3, " ")} SG:${String(state.liveSgResult).padEnd(3, " ")}`);
+        } else if (idx === 4) {
+          tft.setTextColor(COL.CYAN, bg);
+          tft.print(tr("[3-PKT KREAT]", "[3-PT WIZARD]"));
+        } else if (idx === 5) {
+          tft.setTextColor(COL.GREEN, bg);
+          tft.print(`${state.calibratedFrameSteps} ${tr("kr.", "st.")}`);
+        } else if (idx === 6) {
+          tft.setTextColor(COL.CYAN, bg);
+          tft.print(`${state.calibratedGapSteps} ${tr("kr.", "st.")}`);
+        } else if (idx === 7) {
+          tft.setTextColor(COL.WHITE, bg);
+          tft.print(`${state.calibratedPitchSteps} ${tr("kr.", "st.")}`);
+        } else if (idx === 8) {
+          tft.setTextColor(COL.YELLOW, bg);
+          tft.print(`${BATCH_OPTS[state.batchIdx]} ${tr("kl.", "fr.")} 35mm`);
+        } else if (idx === 9) {
+          tft.setTextColor(state.batchState !== 0 ? COL.RED : COL.GREEN, bg);
+          tft.print(state.batchState !== 0 ? tr("[STOP SKAN]", "[STOP SCAN]") : tr("[START SKN]", "[START SCN]"));
+        } else if (idx === 10) {
+          const n = state.uiLangEn ? ["OFF (FREE) ","CW (RIGHT) ","CCW (LEFT) ","HOLD       "] : ["WYL. (FREE)","PRAWO (CW) ","LEWO (CCW) ","TRZYMAJ    "];
+          tft.setTextColor(state.tmcMode === 0 ? COL.MUTED : COL.GREEN, bg);
+          tft.print(n[state.tmcMode]);
+        }
+      } else if (state.screen === SCREEN.SPECTRO_TEST) {
+        if (idx === 0) drawProbeStatusValue(y, bg);
+        else if (idx === 1) {
+          const chN = ["R","G","B","W"];
+          if (state.sweepState === 2) {
+            tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7);
+            tft.setTextColor(COL.CYAN, bg);
+            tft.print(`${tr("CHLODZ", "COOL")}->${chN[state.sweepCh] || "END"} (1s)`);
+          } else if (state.sweepState === 1) {
+            tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7);
+            tft.setTextColor(COL.YELLOW, bg);
+            tft.print(`${chN[state.sweepCh]}:${Math.floor(state.sweepStep / 4)}.${padZ((state.sweepStep % 4) * 25, 2)}%`);
+          } else if (state.sweepNoProbe) {
+            tft.setTextColor(COL.RED, bg);
+            tft.print(tr("BRAK SONDY!", "NO PROBE!"));
+          } else if (state.probeMode === "fault") {
+            tft.setTextColor(COL.RED, bg);
+            tft.print(tr("BLAD CZUJNIKA", "SENSOR FAULT"));
+          } else {
+            tft.setTextColor(COL.GREEN, bg);
+            tft.print("[4x70s RGBW]");
+          }
+        } else if (idx === 2) {
+          tft.setTextColor(COL.CYAN, bg); tft.print(tr("[6 WYKRESOW]", "[6 PLOTS]"));
+        } else if (idx === 3) {
+          tft.setTextColor(COL.YELLOW, bg); tft.print(tr("[4 TABELE]", "[4 TABLES]"));
+        } else if (idx === 4) {
+          const n = state.uiLangEn ? ["OFF        ","RED ONLY   ","GREEN ONLY ","BLUE ONLY  ","WHITE ONLY "] : ["WYLACZONE  ","TYLKO RED  ","TYLKO GREEN","TYLKO BLUE ","TYLKO WHITE"];
+          tft.setTextColor(state.singleChPreview === 0 ? COL.MUTED : COL.YELLOW, bg);
+          tft.print(n[state.singleChPreview]);
+        } else if (idx === 5) {
+          const c = state.specData.calPermille;
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7); tft.setTextColor(COL.CYAN, bg);
+          tft.print(`R:${Math.floor(c[0]/4)}.${padZ((c[0]%4)*25,2)} G:${Math.floor(c[1]/4)}.${padZ((c[1]%4)*25,2)} B:${Math.floor(c[2]/4)}.${padZ((c[2]%4)*25,2)}`);
+        } else if (idx === 6) {
+          const w = state.specData.calPermille[3];
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7); tft.setTextColor(COL.WHITE, bg);
+          tft.print(`W:${Math.floor(w/4)}.${padZ((w%4)*25,2)}% (11b:${permilleToDuty(0, w)})`);
+        } else if (idx === 7) {
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7); tft.setTextColor(COL.YELLOW, bg);
+          tft.print(`${Math.floor(state.specData.calcLuxX10/10)}.${state.specData.calcLuxX10%10} lx | ${state.specData.calcCctKelvin} K`);
+        }
+      } else if (state.screen === SCREEN.POWER_CFG) {
+        if (idx === 0) {
+          tft.setTextColor(COL.YELLOW, bg);
+          tft.print(`${padL(state.pwmFreqHz, 5)} Hz`);
+        } else if (idx >= 1 && idx <= 4) {
+          const ci = idx - 1;
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7);
+          tft.setTextColor(state.ceilingPct[ci] < 100 ? COL.ORANGE : COL.GREEN, bg);
+          tft.print(`${padL(state.ceilingPct[ci], 3)}% (Max:${padL(ceilingDuty(ci), 4)})`);
+        } else if (idx === 5) {
+          tft.setTextColor(COL.CYAN, bg);
+          tft.print(state.uiLangEn ? "[ENGLISH]" : "[POLSKI] ");
+        } else if (idx === 6) {
+          tft.setTextColor(COL.CYAN, bg); tft.print("[RESET 100%]");
+        } else if (idx === 7) {
+          tft.setTextColor(state.nvsDirty ? COL.YELLOW : COL.GREEN, bg);
+          tft.print(state.nvsDirty ? tr("[ZAPISZ NVS]", "[SAVE NVS]") : tr("ZAPISANO OK", "SAVED OK"));
+        }
+      } else if (state.screen === SCREEN.WHITE_CALIB) {
+        const slot = state.whiteCalTbl[state.wCalProfIdx][state.wCalTierIdx];
+        const isLive = state.liveCalState !== 0 && state.wCalProfIdx === state.liveCalProfRun && state.wCalTierIdx === state.liveCalTierRun;
+        if (idx === 0) drawProbeStatusValue(y, bg);
+        else if (idx === 1) {
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7); tft.setTextColor(COL.YELLOW, bg);
+          tft.print(`${WHITE_PROF_SHORT[state.wCalProfIdx]} (${countCalibratedTiers(state.wCalProfIdx)}/10)`);
+        } else if (idx === 2) {
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7);
+          tft.setTextColor(slot.valid ? COL.GREEN : COL.ORANGE, bg);
+          tft.print(`${padL((state.wCalTierIdx + 1) * 10, 3)}% [${slot.valid ? tr("SKALIBR.", "CALIBR.") : tr("BRAK", "EMPTY")}]`);
+        } else if (idx === 3) {
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7);
+          if (state.liveCalState === 1) { tft.setTextColor(COL.CYAN, bg); tft.print(tr("POMIAR TLA...", "DARK FRAME...")); }
+          else if (state.liveCalState === 2) { tft.setTextColor(COL.YELLOW, bg); tft.print(`${tr("KROK", "STEP")} ${state.liveCalStep}/30 [STOP]`); }
+          else if (state.liveCalNoProbe) { tft.setTextColor(COL.RED, bg); tft.print(tr("BRAK SONDY!", "NO PROBE!")); }
+          else if (state.liveCalSensorFault) { tft.setTextColor(COL.RED, bg); tft.print(tr("BLAD CZUJNIKA", "SENSOR FAULT")); }
+          else { tft.setTextColor(COL.GREEN, bg); tft.print(state.wCalProfIdx === 7 ? tr("[START Z FILMEM]", "[START W/ FILM]") : tr("[START KAL.0.1%]", "[START CAL 0.1%]")); }
+        } else if (idx === 4) {
+          tft.setTextColor(COL.CYAN, bg); tft.print(tr("[WIDMO / CIE]", "[SPEC / CIE]"));
+        } else if (idx === 5) {
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7);
+          if (isLive || slot.valid) {
+            const r = isLive ? state.liveWorkRgb : slot.rgb;
+            tft.setTextColor(COL.WHITE, bg);
+            tft.print(`R${Math.floor(r[0]/10)}.${r[0]%10} G${Math.floor(r[1]/10)}.${r[1]%10} B${Math.floor(r[2]/10)}.${r[2]%10}`);
+          } else { tft.setTextColor(COL.MUTED, bg); tft.print("---"); }
+        } else if (idx === 6) {
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7);
+          if (isLive || slot.valid) {
+            const cct = isLive ? state.liveWorkCctK : slot.cctK;
+            const lux = isLive ? state.liveWorkLuxX10 : slot.luxX10;
+            const err = isLive ? state.liveWorkErr10k : slot.err10k;
+            tft.setTextColor(COL.CYAN, bg);
+            tft.print(`${cct}K ${Math.floor(lux/10)}.${lux%10}lx d.${padZ(err, 4)}`);
+          } else { tft.setTextColor(COL.MUTED, bg); tft.print(tr("NIEKALIBROWANY", "UNCALIBRATED")); }
+        } else if (idx === 7) {
+          tft.setTextColor(slot.valid ? COL.RED : COL.MUTED, bg);
+          tft.print(slot.valid ? tr("[KASUJ PROG]", "[DEL TIER]") : tr("PUSTY", "EMPTY"));
+        }
+      } else if (state.screen === SCREEN.WHITE_USE) {
+        const cnt = countCalibratedTiers(state.wUseProfIdx);
+        const on = state.wUseTierIdx >= 0 && state.whiteCalTbl[state.wUseProfIdx][state.wUseTierIdx].valid;
+        if (idx === 0) {
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7); tft.setTextColor(COL.YELLOW, bg);
+          tft.print(`${profName(state.wUseProfIdx).trim()} (${cnt}/10)`);
+        } else if (idx === 1) {
+          if (cnt === 0) {
+            tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7); tft.setTextColor(COL.RED, bg);
+            tft.print(tr("BRAK KALIBRACJI!", "NOT CALIBRATED!"));
+          } else if (!on) {
+            tft.setTextColor(COL.MUTED, bg); tft.print("OFF (0%)   ");
+          } else {
+            tft.setTextColor(COL.GREEN, bg); tft.print(`${padL((state.wUseTierIdx + 1) * 10, 3)}% [ON]`);
+          }
+        } else if (idx === 2) {
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7);
+          if (on) {
+            const r = state.whiteCalTbl[state.wUseProfIdx][state.wUseTierIdx].rgb;
+            tft.setTextColor(COL.WHITE, bg);
+            tft.print(`R${Math.floor(r[0]/10)}.${r[0]%10} G${Math.floor(r[1]/10)}.${r[1]%10} B${Math.floor(r[2]/10)}.${r[2]%10}`);
+          } else { tft.setTextColor(COL.MUTED, bg); tft.print("R0.0 G0.0 B0.0"); }
+        } else if (idx === 3) {
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7);
+          if (on) {
+            const s = state.whiteCalTbl[state.wUseProfIdx][state.wUseTierIdx];
+            tft.setTextColor(COL.CYAN, bg);
+            tft.print(`${s.cctK}K ${Math.floor(s.luxX10/10)}.${s.luxX10%10}lx d.${padZ(s.err10k, 4)}`);
+          } else { tft.setTextColor(COL.MUTED, bg); tft.print("---"); }
+        } else if (idx === 4) {
+          tft.setTextSize(1); tft.setCursor(COL_VALUE_X, y + 7);
+          const sym = ["1","2","3","4","5","6","7","8","9","0"];
+          const mapStr = sym.map((ch, t) => state.whiteCalTbl[state.wUseProfIdx][t].valid ? ch : "-").join(" ");
+          tft.setTextColor(cnt > 0 ? COL.GREEN : COL.MUTED, bg);
+          tft.print(mapStr);
+        } else if (idx === 5) {
+          tft.setTextColor(COL.CYAN, bg); tft.print(tr("[WIDMO / CIE]", "[SPEC / CIE]"));
+        } else if (idx === 6) {
+          tft.setTextColor(on ? COL.RED : COL.MUTED, bg);
+          tft.print(on ? tr("[ZGAS LED]", "[LEDS OFF]") : tr("WYLACZONE", "OFF"));
+        }
+      }
+    }
+
+    function drawMenuScreen() {
+      tft.fillScreen(COL.BLACK);
+      drawHeaderBanner();
+      const total = getActiveMenuCount();
+      for (let i = state.menuTopIndex; i < Math.min(total, state.menuTopIndex + VISIBLE_ROWS); i++) {
+        const vis = i - state.menuTopIndex;
+        const y = 33 + vis * 23;
+        const sel = i === state.currentMenu;
+        const bg = sel ? (state.editMode ? COL.EDIT_BG : COL.SEL_BG) : COL.BLACK;
+        tft.fillRect(0, y - 1, 320, 22, bg);
+
+        tft.setCursor(4, y + 3);
+        tft.setTextSize(2);
+        tft.setTextColor(sel ? (state.editMode ? COL.GREEN : COL.WHITE) : COL.BLACK, bg);
+        tft.print(sel ? (state.editMode ? "*" : ">") : " ");
+
+        let lbl = "", col = COL.WHITE;
+        if (state.screen === SCREEN.GENERAL_TEST) {
+          lbl = (state.uiLangEn ? GEN_LABELS_EN : GEN_LABELS_PL)[i];
+          if (i === 1) col = COL.RED;
+          else if (i === 2) col = COL.GREEN;
+          else if (i === 3) col = COL.LBLUE;
+          else if (i >= 6 && i <= 11) col = COL.YELLOW;
+          else if (i === 12) col = COL.CYAN;
+          else if (i >= 14) col = COL.MAGENTA;
+        } else if (state.screen === SCREEN.ROLLER_TEST) {
+          lbl = (state.uiLangEn ? ROL_LABELS_EN : ROL_LABELS_PL)[i];
+          col = (i === 4 || i === 9) ? COL.CYAN : (i === 11 ? COL.MAGENTA : COL.ORANGE);
+        } else if (state.screen === SCREEN.SPECTRO_TEST) {
+          lbl = (state.uiLangEn ? SPC_LABELS_EN : SPC_LABELS_PL)[i];
+          col = (i === 8) ? COL.MAGENTA : ((i >= 1 && i <= 3) ? COL.GREEN : COL.CYAN);
+        } else if (state.screen === SCREEN.POWER_CFG) {
+          lbl = (state.uiLangEn ? PWR_LABELS_EN : PWR_LABELS_PL)[i];
+          if (i === 0) col = COL.YELLOW;
+          else if (i === 1) col = COL.ORANGE;
+          else if (i === 2) col = COL.RED;
+          else if (i === 3) col = COL.GREEN;
+          else if (i === 4) col = COL.LBLUE;
+          else if (i >= 5 && i <= 7) col = COL.CYAN;
+          else if (i === 8) col = COL.MAGENTA;
+        } else if (state.screen === SCREEN.WHITE_CALIB) {
+          lbl = (state.uiLangEn ? WCL_LABELS_EN : WCL_LABELS_PL)[i];
+          col = COL.CYAN;
+          if (i === 3 || i === 4) col = COL.GREEN;
+          else if (i === 1 || i === 2) col = COL.YELLOW;
+          else if (i === 7) col = COL.RED;
+          else if (i === 8) col = COL.MAGENTA;
+        } else if (state.screen === SCREEN.WHITE_USE) {
+          lbl = (state.uiLangEn ? WUS_LABELS_EN : WUS_LABELS_PL)[i];
+          col = COL.LBLUE;
+          if (i === 0 || i === 1) col = COL.YELLOW;
+          else if (i === 5) col = COL.GREEN;
+          else if (i === 6) col = COL.ORANGE;
+          else if (i === 7) col = COL.MAGENTA;
+        }
+
+        tft.setCursor(COL_LABEL_X, y + 3);
+        tft.setTextColor(col, bg);
+        tft.print(lbl);
+
+        tft.setCursor(COL_VALUE_X, y + 3);
+        drawRowValue(i, y, bg);
+      }
+
+      tft.drawFastHLine(0, 220, 320, COL.GRID);
+      tft.setCursor(6, 226);
+      tft.setTextSize(1);
+      tft.setTextColor(COL.MUTED, COL.BLACK);
+      const khz = (state.pwmFreqHz / 1000).toFixed(1);
+      tft.print(`${tr("Poz:", "Pos:")}${padL(state.currentMenu + 1, 2)}/${padL(total, 2)} | PWM:${khz}kHz 11b | ${tr("Kr:", "St:")}${state.tmcStepCount}`);
+    }
+
+    function drawSpectrumPlotScreen() {
+      tft.fillScreen(COL.BLACK);
+      const titlesPl = ["WIDMO: WSZYSTKIE 4 LED","WIDMO: KANAL RED","WIDMO: KANAL GREEN","WIDMO: KANAL BLUE","WIDMO: WHITE BRIDGELUX","KRZYWE MOCY 0-100% (70s)"];
+      const titlesEn = ["SPEC: ALL 4 LEDS","SPEC: RED CHANNEL","SPEC: GREEN CHANNEL","SPEC: BLUE CHANNEL","SPEC: WHITE BRIDGELUX","POWER CURVES 0-100%"];
+
+      tft.fillRect(0, 0, 320, 28, COL.HDR_BG);
+      tft.setCursor(8, 6);
+      tft.setTextSize(2);
+      tft.setTextColor(COL.CYAN);
+      tft.print((state.uiLangEn ? titlesEn : titlesPl)[state.plotViewMode]);
+
+      const gx = 28, gy = 38, gw = 280, gh = 148;
+      tft.drawRect(gx, gy, gw, gh, COL.GRID);
+      for (let s = 1; s <= 3; s++) {
+        const sy = gy + Math.floor((gh * s) / 4);
+        for (let x = gx + 4; x < gx + gw - 4; x += 6) tft.drawPixel(x, sy, COL.SEL_BG);
+      }
+
+      tft.setTextSize(1); tft.setTextColor(COL.MUTED);
+      tft.setCursor(2, gy + 2); tft.print("100");
+      tft.setCursor(8, gy + 71); tft.print("50");
+      tft.setCursor(14, gy + gh - 7); tft.print("0");
+
+      if (state.plotViewMode < 5) {
+        for (let w = 0; w < 12; w++) {
+          const cx = gx + 12 + w * 23;
+          tft.drawFastVLine(cx, gy + gh, 3, WAVE_COLS[w]);
+          tft.setCursor(cx - 8, (w % 2 === 0) ? (gy + gh + 5) : (gy + gh + 15));
+          tft.setTextColor(WAVE_COLS[w]);
+          tft.print(WAVE_LBL[w]);
+        }
+      } else {
+        for (let p = 0; p <= 100; p += 20) {
+          tft.setCursor(gx + Math.floor((p * (gw - 10)) / 100) - 6, gy + gh + 6);
+          tft.setTextColor(COL.LGRAY);
+          tft.print(`${p}%`);
+        }
+      }
+
+      const chCols = [COL.RED, COL.GREEN, COL.LBLUE, COL.WHITE];
+      if (state.plotViewMode === 0) {
+        let maxV = 10;
+        for (let c = 0; c < 4; c++) for (let w = 0; w < 12; w++) maxV = Math.max(maxV, state.specData.ledSpectrum[c][w]);
+        for (let c = 0; c < 4; c++) {
+          let px = -1, py = -1;
+          for (let w = 0; w < 12; w++) {
+            const cx = gx + 12 + w * 23;
+            const cy = gy + gh - Math.floor((state.specData.ledSpectrum[c][w] * (gh - 12)) / maxV);
+            tft.fillCircle(cx, cy, 2, chCols[c]);
+            if (px >= 0) { tft.drawLine(px, py, cx, cy, chCols[c]); tft.drawLine(px, py + 1, cx, cy + 1, chCols[c]); }
+            px = cx; py = cy;
+          }
+        }
+        tft.setCursor(gx + 6, gy + 4); tft.setTextColor(COL.LGRAY, COL.BLACK);
+        tft.print(tr("Legenda: RED, GREEN, BLUE, WHITE (Bridgelux)", "Legend: RED, GREEN, BLUE, WHITE (Bridgelux)"));
+      } else if (state.plotViewMode >= 1 && state.plotViewMode <= 4) {
+        const ci = state.plotViewMode - 1;
+        const useLive = state.sweepState === 1 && state.sweepCh === ci;
+        const src = useLive ? state.liveStepSpec : state.specData.ledSpectrum[ci];
+        let maxV = 10, pkW = 0, pkC = 0;
+        for (let w = 0; w < 12; w++) if (src[w] > maxV) maxV = src[w];
+        let px = -1, py = -1;
+        for (let w = 0; w < 12; w++) {
+          if (src[w] > pkC) { pkC = src[w]; pkW = w; }
+          const cx = gx + 12 + w * 23;
+          const bh = Math.floor((src[w] * (gh - 12)) / maxV);
+          const cy = gy + gh - bh;
+          if (bh > 0) { tft.fillRect(cx - 5, cy, 10, bh, WAVE_COLS[w]); tft.drawRect(cx - 5, cy, 10, bh, COL.WHITE); }
+          if (px >= 0) { tft.drawLine(px, py, cx, cy, chCols[ci]); tft.drawLine(px, py - 1, cx, cy - 1, chCols[ci]); }
+          px = cx; py = cy;
+        }
+        tft.setCursor(gx + 6, gy + 4); tft.setTextColor(COL.WHITE, COL.BLACK);
+        tft.print(`${useLive ? "[LIVE] " : ""}${tr("Pik:", "Peak:")}${WAVE_NM[pkW]}nm (${pkC}) ${tr("Skala:", "Scale:")}0..${maxV}`);
+      } else {
+        for (let c = 0; c < 4; c++) {
+          let px = gx, py = gy + gh;
+          for (let p = 0; p < 20; p++) {
+            const cx = gx + Math.floor(((p + 1) * (gw - 10)) / 20);
+            const cy = gy + gh - Math.floor((state.specData.powerCurve[c][p] * (gh - 14)) / 255);
+            tft.drawLine(px, py, cx, cy, chCols[c]);
+            tft.fillCircle(cx, cy, 2, chCols[c]);
+            px = cx; py = cy;
+          }
+        }
+        tft.setCursor(gx + 6, gy + 4); tft.setTextColor(COL.YELLOW, COL.BLACK);
+        tft.print(tr("Liniowosc i dryft (0.25->100%, 70s/kan)", "Linearity & drift (0.25->100%, 70s/ch)"));
+      }
+
+      tft.drawFastHLine(0, 222, 320, COL.GRID);
+      tft.setCursor(6, 227); tft.setTextSize(1); tft.setTextColor(COL.MUTED, COL.BLACK);
+      tft.print(tr("Enkoder: Widok (1-6) | SW1/SW2: Powrot", "Encoder: View (1-6) | SW1/SW2: Back"));
+    }
+
+    function drawGamutInfoScreen() {
+      tft.fillScreen(COL.BLACK);
+      const titlesPl = ["1/4 CIE 1931: KANAL WHITE","2/4 CIE 1931: MATRYCA RGB","3/4 DANE DO SKANOW FILM","4/4 ODBITKI / CIEMNIA"];
+      const titlesEn = ["1/4 CIE 1931: WHITE CH.","2/4 CIE 1931: RGB MATRIX","3/4 FILM SCANNING DATA","4/4 DARKROOM / PRINTS"];
+
+      tft.fillRect(0, 0, 320, 28, COL.HDR_BG);
+      tft.setCursor(8, 6); tft.setTextSize(2); tft.setTextColor(COL.CYAN);
+      tft.print((state.uiLangEn ? titlesEn : titlesPl)[state.gamutPageMode]);
+
+      const cR = computeChannelCieXY(0), cG = computeChannelCieXY(1), cB = computeChannelCieXY(2), cW = computeChannelCieXY(3);
+      tft.setTextSize(1);
+
+      if (state.gamutPageMode === 0) {
+        const dx = 12, dy = 36, dw = 124, dh = 148;
+        tft.drawRect(dx, dy, dw, dh, COL.GRID);
+        for (let i = 1; i <= 3; i++) {
+          tft.drawFastVLine(dx + Math.floor((i * dw) / 4), dy + 1, dh - 2, COL.GRID_DIM);
+          tft.drawFastHLine(dx + 1, dy + dh - Math.floor((i * dh) / 4), dw - 2, COL.GRID_DIM);
+        }
+        const mx = x => dx + Math.max(3, Math.min(dw - 3, Math.floor(((x - 0.24) / 0.22) * dw)));
+        const my = y => dy + dh - Math.max(3, Math.min(dh - 3, Math.floor(((y - 0.24) / 0.22) * dh)));
+        const bbX = [0.4476,0.3804,0.3457,0.3324,0.3127,0.2937];
+        const bbY = [0.4074,0.3768,0.3585,0.3474,0.3290,0.3092];
+        for (let i = 0; i < 5; i++) tft.drawLine(mx(bbX[i]), my(bbY[i]), mx(bbX[i + 1]), my(bbY[i + 1]), COL.SRGB_GRY);
+
+        tft.fillCircle(mx(0.3457), my(0.3585), 2, COL.ORANGE);
+        tft.fillCircle(mx(0.3324), my(0.3474), 2, COL.GREEN);
+        tft.fillCircle(mx(0.3127), my(0.3290), 2, COL.CYAN);
+        tft.setTextColor(COL.ORANGE); tft.setCursor(mx(0.3457) + 4, my(0.3585) - 3); tft.print("D50");
+        tft.setTextColor(COL.GREEN);  tft.setCursor(mx(0.3324) + 4, my(0.3474) - 3); tft.print("D55");
+        tft.setTextColor(COL.CYAN);   tft.setCursor(mx(0.3127) - 18, my(0.3290) - 8); tft.print("D65");
+
+        const wx = mx(cW.x), wy = my(cW.y);
+        tft.drawCircle(wx, wy, 5, COL.WHITE);
+        tft.drawFastHLine(wx - 7, wy, 15, COL.YELLOW);
+        tft.drawFastVLine(wx, wy - 7, 15, COL.YELLOW);
+        tft.setTextColor(COL.MUTED); tft.setCursor(dx, dy + dh + 5);
+        tft.print(tr("+:Pomiar White na tle D", "+:White meas. vs CIE D"));
+
+        const rx = 142;
+        const dD65 = Math.hypot(cW.x - 0.3127, cW.y - 0.3290);
+        const dD55 = Math.hypot(cW.x - 0.3324, cW.y - 0.3474);
+        const dD50 = Math.hypot(cW.x - 0.3457, cW.y - 0.3585);
+        tft.setCursor(rx, 35); tft.setTextColor(COL.WHITE); tft.print(tr("TABELA CIE 1931 WHITE:", "CIE 1931 WHITE TABLE:"));
+        tft.setCursor(rx, 49); tft.setTextColor(COL.YELLOW); tft.print(`${tr("Punkt W:", "White Pt:")} x=${cW.x.toFixed(4)} y=${cW.y.toFixed(4)}`);
+        tft.setCursor(rx, 62); tft.setTextColor(COL.CYAN); tft.print(`CCT: ${state.specData.calcCctKelvin} K | Duv:+1.2`);
+        tft.setCursor(rx, 75); tft.setTextColor(COL.LGRAY); tft.print(`${tr("Nat:", "Lux:")}${Math.floor(state.specData.calcLuxX10/10)}.${state.specData.calcLuxX10%10}lx | PWM:85.00%`);
+        tft.drawFastHLine(rx, 88, 174, COL.GRID);
+        tft.setCursor(rx, 94); tft.setTextColor(COL.WHITE); tft.print(tr("PUNKTY ILUMINANTOW CIE D:", "CIE D ILLUMINANT POINTS:"));
+        tft.setCursor(rx, 108); tft.setTextColor(COL.CYAN); tft.print(`D65(.313,.329) dXY=${dD65.toFixed(4)}`);
+        tft.setCursor(rx, 122); tft.setTextColor(COL.GREEN); tft.print(`D55(.332,.347) dXY=${dD55.toFixed(4)}`);
+        tft.setCursor(rx, 136); tft.setTextColor(COL.ORANGE); tft.print(`D50(.346,.359) dXY=${dD50.toFixed(4)}`);
+        tft.drawFastHLine(rx, 150, 174, COL.GRID);
+        tft.setCursor(rx, 158); tft.setTextColor(COL.GREEN); tft.print(`${tr("Pasmo R9 (640-690):", "R9 Band (640-690):")} 96%`);
+        tft.setCursor(rx, 172); tft.setTextColor(COL.LGRAY); tft.print(`${tr("Profil: Blisko D55 (5500K)", "Profile: Near D55 (5500K)")}`);
+      } else if (state.gamutPageMode === 1) {
+        const dx = 12, dy = 36, dw = 124, dh = 148;
+        tft.drawRect(dx, dy, dw, dh, COL.GRID);
+        const mx = x => dx + Math.max(2, Math.min(dw - 2, Math.floor((x / 0.80) * dw)));
+        const my = y => dy + dh - Math.max(2, Math.min(dh - 2, Math.floor((y / 0.90) * dh)));
+        // Adobe RGB
+        tft.drawLine(mx(0.64), my(0.33), mx(0.21), my(0.71), COL.ARGB_GRN);
+        tft.drawLine(mx(0.21), my(0.71), mx(0.15), my(0.06), COL.ARGB_GRN);
+        tft.drawLine(mx(0.15), my(0.06), mx(0.64), my(0.33), COL.ARGB_GRN);
+        // sRGB
+        tft.drawLine(mx(0.64), my(0.33), mx(0.30), my(0.60), COL.SRGB_GRY);
+        tft.drawLine(mx(0.30), my(0.60), mx(0.15), my(0.06), COL.SRGB_GRY);
+        tft.drawLine(mx(0.15), my(0.06), mx(0.64), my(0.33), COL.SRGB_GRY);
+        // LED RGB
+        tft.drawLine(mx(cR.x), my(cR.y), mx(cG.x), my(cG.y), COL.YELLOW);
+        tft.drawLine(mx(cG.x), my(cG.y), mx(cB.x), my(cB.y), COL.CYAN);
+        tft.drawLine(mx(cB.x), my(cB.y), mx(cR.x), my(cR.y), COL.MAGENTA);
+        tft.fillCircle(mx(cR.x), my(cR.y), 3, COL.RED);
+        tft.fillCircle(mx(cG.x), my(cG.y), 3, COL.GREEN);
+        tft.fillCircle(mx(cB.x), my(cB.y), 3, COL.LBLUE);
+
+        tft.setTextColor(COL.MUTED); tft.setCursor(dx, dy + dh + 5); tft.print(tr("Szary:sRGB Ziel:aRGB", "Gray:sRGB Grn:aRGB"));
+        tft.setTextColor(COL.LGRAY); tft.setCursor(dx, dy + dh + 15); tft.print(tr("Kolor:Matryca LED", "Color:LED Matrix"));
+
+        const ledTri = [{ x: cR.x, y: cR.y }, { x: cG.x, y: cG.y }, { x: cB.x, y: cB.y }];
+        const srgb = computeGamutMetrics(ledTri, [{x:0.64,y:0.33},{x:0.30,y:0.60},{x:0.15,y:0.06}]);
+        const argb = computeGamutMetrics(ledTri, [{x:0.64,y:0.33},{x:0.21,y:0.71},{x:0.15,y:0.06}]);
+        const p3   = computeGamutMetrics(ledTri, [{x:0.68,y:0.32},{x:0.265,y:0.69},{x:0.15,y:0.06}]);
+        const pkR = findChannelPeakNm(0), pkG = findChannelPeakNm(1), pkB = findChannelPeakNm(2);
+        const sumY = cR.sumY + cG.sumY + cB.sumY;
+
+        const rx = 142;
+        tft.setCursor(rx, 34); tft.setTextColor(COL.WHITE); tft.print(tr("CIE 1931 KANALY RGB (LumY%):", "CIE 1931 RGB CH. (LumY%):"));
+        tft.setCursor(rx, 46); tft.setTextColor(COL.RED);   tft.print(`R:${cR.x.toFixed(3)},${cR.y.toFixed(3)} ${padL((cR.sumY*100/sumY).toFixed(1),4)}% ${pkR.nm}nm`);
+        tft.setCursor(rx, 57); tft.setTextColor(COL.GREEN); tft.print(`G:${cG.x.toFixed(3)},${cG.y.toFixed(3)} ${padL((cG.sumY*100/sumY).toFixed(1),4)}% ${pkG.nm}nm`);
+        tft.setCursor(rx, 68); tft.setTextColor(COL.LBLUE); tft.print(`B:${cB.x.toFixed(3)},${cB.y.toFixed(3)} ${padL((cB.sumY*100/sumY).toFixed(1),4)}% ${pkB.nm}nm`);
+        tft.drawFastHLine(rx, 79, 174, COL.GRID);
+        tft.setCursor(rx, 84); tft.setTextColor(COL.LGRAY); tft.print(tr("GAMUT     | POLE  | POKRYC.", "GAMUT     | AREA  | COVER."));
+        tft.setCursor(rx, 96);  tft.setTextColor(COL.CYAN);   tft.print(`sRGB      |${padL(srgb.areaPct.toFixed(1),5)}% |${padL(srgb.covPct.toFixed(1),5)}%`);
+        tft.setCursor(rx, 108); tft.setTextColor(COL.GREEN);  tft.print(`Adobe RGB |${padL(argb.areaPct.toFixed(1),5)}% |${padL(argb.covPct.toFixed(1),5)}%`);
+        tft.setCursor(rx, 120); tft.setTextColor(COL.YELLOW); tft.print(`DCI-P3    |${padL(p3.areaPct.toFixed(1),5)}% |${padL(p3.covPct.toFixed(1),5)}%`);
+        tft.drawFastHLine(rx, 132, 174, COL.GRID);
+        tft.setCursor(rx, 138); tft.setTextColor(COL.WHITE); tft.print(tr("CZYSTOSC WIDMA:", "SPECTRAL PURITY:"));
+        tft.setCursor(rx, 149);
+        tft.setTextColor(COL.RED);   tft.print(`R:${Math.round(pkR.purity)}% `);
+        tft.setTextColor(COL.GREEN); tft.print(`G:${Math.round(pkG.purity)}% `);
+        tft.setTextColor(COL.LBLUE); tft.print(`B:${Math.round(pkB.purity)}%`);
+      } else if (state.gamutPageMode === 2) {
+        const pkR = findChannelPeakNm(0), pkG = findChannelPeakNm(1), pkB = findChannelPeakNm(2);
+        const c = state.specData.calPermille;
+        tft.setCursor(10, 35); tft.setTextColor(COL.YELLOW); tft.print(tr("1. SEPARACJA BARWNIKOW FILMU (SKAN 3-PASS RGB):", "1. FILM DYE SEPARATION (3-PASS RGB SCAN):"));
+        tft.setCursor(14, 49); tft.setTextColor(COL.RED);   tft.print(`RED   ${tr("Pik:", "Peak:")}${pkR.nm}nm | ${tr("Czyst:", "Pur:")}${pkR.purity.toFixed(1)}% | Bal:${Math.floor(c[0]/4)}.${padZ((c[0]%4)*25,2)}%`);
+        tft.setCursor(14, 62); tft.setTextColor(COL.GREEN); tft.print(`GREEN ${tr("Pik:", "Peak:")}${pkG.nm}nm | ${tr("Czyst:", "Pur:")}${pkG.purity.toFixed(1)}% | Bal:${Math.floor(c[1]/4)}.${padZ((c[1]%4)*25,2)}%`);
+        tft.setCursor(14, 75); tft.setTextColor(COL.LBLUE); tft.print(`BLUE  ${tr("Pik:", "Peak:")}${pkB.nm}nm | ${tr("Czyst:", "Pur:")}${pkB.purity.toFixed(1)}% | Bal:${Math.floor(c[2]/4)}.${padZ((c[2]%4)*25,2)}%`);
+        tft.drawFastHLine(10, 102, 300, COL.GRID);
+        tft.setCursor(10, 108); tft.setTextColor(COL.YELLOW); tft.print(tr("2. KANAL WHITE BRIDGELUX (SKAN 1-PASS):", "2. WHITE BRIDGELUX CH. (1-PASS SCAN):"));
+        tft.setCursor(14, 122); tft.setTextColor(COL.WHITE); tft.print(`WB: R=1.02 G=1.00 B=1.18 | ${state.specData.calcCctKelvin}K | 1482.0lx`);
+        tft.drawFastHLine(10, 138, 300, COL.GRID);
+        tft.setCursor(10, 146); tft.setTextColor(COL.CYAN); tft.print(tr("3. PROFILE BIELI Z RGB (OKNO 5 i 6, 0.1%):", "3. RGB WHITE PROFILES (WIN 5 & 6, 0.1%):"));
+        tft.setCursor(14, 162); tft.setTextColor(COL.LGRAY);
+        tft.print(`D50:${countCalibratedTiers(0)}/10  D55:${countCalibratedTiers(1)}/10  D65:${countCalibratedTiers(2)}/10  D75:${countCalibratedTiers(3)}/10`);
+        tft.setCursor(14, 178);
+        tft.print(`3200K:${countCalibratedTiers(4)}/10  2856K:${countCalibratedTiers(5)}/10  C-41:${countCalibratedTiers(7)}/10  BAL:${countCalibratedTiers(8)}/10`);
+      } else {
+        tft.setCursor(10, 36); tft.setTextColor(COL.YELLOW); tft.print(tr("TABELA MULTIGRADE B&W (Stosunek B/G = 1.08):", "MULTIGRADE B&W TABLE (B/G Ratio = 1.08):"));
+        tft.setCursor(10, 50); tft.setTextColor(COL.LGRAY); tft.print(tr("Gradacja | GREEN (Miekki 0.25%)| BLUE (Twardy 0.25%)", "Grade    | GREEN (Soft 0.25%)  | BLUE (Hard 0.25%)"));
+        tft.drawFastHLine(10, 60, 300, COL.GRID);
+        const grades = [
+          ["00", " 90.00%", "  0.00%"], [" 1", " 73.75%", " 16.25%"],
+          [" 2", " 55.75%", " 34.25%"], [" 3", " 37.75%", " 52.25%"],
+          [" 4", " 19.75%", " 70.25%"], [" 5", "  0.00%", " 90.00%"]
+        ];
+        grades.forEach((g, idx) => {
+          const ry = 65 + idx * 16;
+          tft.setCursor(12, ry); tft.setTextColor(COL.WHITE); tft.print(`Grad ${g[0]}`);
+          tft.setCursor(82, ry); tft.setTextColor(COL.GREEN); tft.print(`G:${g[1]}`);
+          tft.setCursor(195, ry); tft.setTextColor(COL.LBLUE); tft.print(`B:${g[2]}`);
+        });
+        tft.drawFastHLine(10, 164, 300, COL.GRID);
+        tft.setCursor(10, 172); tft.setTextColor(COL.CYAN); tft.print(tr("TEST KANALU RED JAKO LAMPY CIEMNIOWEJ B&W:", "RED CHANNEL AS B&W SAFELIGHT TEST:"));
+        tft.setCursor(12, 188); tft.setTextColor(COL.GREEN); tft.print(tr("Pasmo <550nm: 0.42% -> BEZPIECZNY DLA PAPIERU", "Band <550nm: 0.42% -> SAFE FOR B&W PAPER"));
+      }
+
+      tft.drawFastHLine(0, 222, 320, COL.GRID);
+      tft.setCursor(6, 227); tft.setTextColor(COL.MUTED, COL.BLACK);
+      tft.print(tr("Enkoder: Strona (1-4) | SW1/SW2: Powrot", "Encoder: Page (1-4) | SW1/SW2: Back"));
+    }
+
+    function drawWhitePlotScreen() {
+      tft.fillScreen(COL.BLACK);
+      const pIdx = state.whitePlotReturn === SCREEN.WHITE_USE ? state.wUseProfIdx : state.wCalProfIdx;
+      let tSel = state.whitePlotReturn === SCREEN.WHITE_USE ? state.wUseTierIdx : state.wCalTierIdx;
+      if (tSel < 0) tSel = Math.max(0, findNearestCalibratedTier(pIdx, 0));
+      const slot = state.whiteCalTbl[pIdx][tSel];
+      const isLive = state.liveCalState === 2 && pIdx === state.liveCalProfRun && tSel === state.liveCalTierRun;
+      const hasData = isLive || slot.valid;
+
+      tft.fillRect(0, 0, 320, 28, COL.HDR_BG);
+      tft.setCursor(8, 6); tft.setTextSize(2); tft.setTextColor(COL.CYAN);
+      tft.print(`${WHITE_PROF_SHORT[pIdx]} ${(tSel + 1) * 10}% ${state.whitePlotSubView === 0 ? tr("[WIDMO 1/2]", "[SPEC 1/2]") : "[CIE 2/2]"}`);
+
+      if (!hasData) {
+        tft.setCursor(32, 95); tft.setTextSize(2); tft.setTextColor(COL.YELLOW);
+        tft.print(tr("PROG NIEKALIBROWANY", "TIER UNCALIBRATED"));
+        tft.setCursor(36, 125); tft.setTextSize(1); tft.setTextColor(COL.LGRAY);
+        tft.print(tr("Uruchom [KALIBRUJ] w oknie 5, aby zapisac.", "Run [CALIBRATE] in Window 5 to save."));
+      } else if (state.whitePlotSubView === 0) {
+        const gx = 28, gy = 38, gw = 280, gh = 148;
+        tft.drawRect(gx, gy, gw, gh, COL.GRID);
+        tft.setTextSize(1); tft.setTextColor(COL.MUTED);
+        tft.setCursor(2, gy + 2); tft.print("100");
+        tft.setCursor(8, gy + 71); tft.print("50");
+        tft.setCursor(14, gy + gh - 7); tft.print("0");
+        const src = isLive ? state.liveStepSpec : slot.spec;
+        let maxV = 10;
+        for (let w = 0; w < 12; w++) if (src[w] > maxV) maxV = src[w];
+        let px = -1, py = -1;
+        for (let w = 0; w < 12; w++) {
+          const cx = gx + 12 + w * 23;
+          const bh = Math.floor((src[w] * (gh - 14)) / maxV);
+          const cy = gy + gh - bh;
+          if (bh > 0) { tft.fillRect(cx - 5, cy, 10, bh, WAVE_COLS[w]); tft.drawRect(cx - 5, cy, 10, bh, COL.WHITE); }
+          if (px >= 0) { tft.drawLine(px, py, cx, cy, COL.CYAN); tft.drawLine(px, py - 1, cx, cy - 1, COL.CYAN); }
+          px = cx; py = cy;
+          tft.drawFastVLine(cx, gy + gh, 3, WAVE_COLS[w]);
+          tft.setCursor(cx - 8, (w % 2 === 0) ? (gy + gh + 5) : (gy + gh + 15));
+          tft.setTextColor(WAVE_COLS[w]); tft.print(WAVE_LBL[w]);
+        }
+        const cct = isLive ? state.liveWorkCctK : slot.cctK;
+        const lux = isLive ? state.liveWorkLuxX10 : slot.luxX10;
+        const err = isLive ? state.liveWorkErr10k : slot.err10k;
+        tft.setCursor(gx + 4, gy + 4); tft.setTextColor(COL.WHITE, COL.BLACK);
+        tft.print(`${isLive ? "[LIVE] " : ""}${cct}K ${Math.floor(lux/10)}.${lux%10}lx dXY=.${padZ(err, 4)}`);
+      } else {
+        const dx = 12, dy = 36, dw = 124, dh = 148;
+        tft.drawRect(dx, dy, dw, dh, COL.GRID);
+        const mx = x => dx + Math.max(3, Math.min(dw - 3, Math.floor(((x - 0.22) / 0.26) * dw)));
+        const my = y => dy + dh - Math.max(3, Math.min(dh - 3, Math.floor(((y - 0.22) / 0.26) * dh)));
+        const bbX = [0.4476,0.4234,0.3457,0.3324,0.3127,0.2990];
+        const bbY = [0.4074,0.3990,0.3585,0.3474,0.3290,0.3149];
+        for (let i = 0; i < 5; i++) tft.drawLine(mx(bbX[i]), my(bbY[i]), mx(bbX[i + 1]), my(bbY[i + 1]), COL.SRGB_GRY);
+
+        const tx = WHITE_TARGET_X10K[pIdx] / 10000, ty = WHITE_TARGET_Y10K[pIdx] / 10000;
+        const pxM = (isLive ? state.liveWorkMeasX : slot.measX) / 10000;
+        const pyM = (isLive ? state.liveWorkMeasY : slot.measY) / 10000;
+        tft.drawRect(mx(tx) - 4, my(ty) - 4, 9, 9, COL.YELLOW);
+        tft.drawFastHLine(mx(pxM) - 6, my(pyM), 13, COL.CYAN);
+        tft.drawFastVLine(mx(pxM), my(pyM) - 6, 13, COL.CYAN);
+        tft.fillCircle(mx(pxM), my(pyM), 2, COL.WHITE);
+
+        tft.setTextSize(1); tft.setTextColor(COL.MUTED); tft.setCursor(dx, dy + dh + 5);
+        tft.print(tr("Zolty:Cel | Cyjan:Pom", "Yel:Target | Cyn:Meas"));
+
+        const rgb = isLive ? state.liveWorkRgb : slot.rgb;
+        const cct = isLive ? state.liveWorkCctK : slot.cctK;
+        const lux = isLive ? state.liveWorkLuxX10 : slot.luxX10;
+        const err = isLive ? state.liveWorkErr10k : slot.err10k;
+        const rx = 142;
+        tft.setCursor(rx, 36); tft.setTextColor(COL.WHITE); tft.print(`${tr("PROFIL:", "PROFILE:")} ${profName(pIdx).trim()}`);
+        tft.setCursor(rx, 50); tft.setTextColor(COL.YELLOW); tft.print(`${tr("Cel:", "Tgt:")} x=${tx.toFixed(4)} y=${ty.toFixed(4)}`);
+        tft.setCursor(rx, 63); tft.setTextColor(COL.CYAN); tft.print(`${tr("Pom:", "Mea:")} x=${pxM.toFixed(4)} y=${pyM.toFixed(4)}`);
+        tft.setCursor(rx, 77); tft.setTextColor(err <= 40 ? COL.GREEN : COL.ORANGE); tft.print(`${tr("Odchylka dXY:", "Delta dXY:")} ${(err/10000).toFixed(4)}`);
+        tft.drawFastHLine(rx, 90, 174, COL.GRID);
+        tft.setCursor(rx, 97); tft.setTextColor(COL.WHITE); tft.print(`CCT: ${cct} K | ${Math.floor(lux/10)}.${lux%10} lx`);
+        tft.setCursor(rx, 113); tft.setTextColor(COL.RED);   tft.print(`RED  : ${padL(Math.floor(rgb[0]/10),3)}.${rgb[0]%10}% (11b:${permille01ToDuty(1, rgb[0])})`);
+        tft.setCursor(rx, 127); tft.setTextColor(COL.GREEN); tft.print(`GREEN: ${padL(Math.floor(rgb[1]/10),3)}.${rgb[1]%10}% (11b:${permille01ToDuty(2, rgb[1])})`);
+        tft.setCursor(rx, 141); tft.setTextColor(COL.LBLUE); tft.print(`BLUE : ${padL(Math.floor(rgb[2]/10),3)}.${rgb[2]%10}% (11b:${permille01ToDuty(3, rgb[2])})`);
+      }
+
+      tft.drawFastHLine(0, 222, 320, COL.GRID);
+      tft.setCursor(6, 227); tft.setTextSize(1); tft.setTextColor(COL.MUTED, COL.BLACK);
+      tft.print(tr("Enkoder: Widmo / CIE | SW1/SW2: Powrot", "Encoder: Spec / CIE | SW1/SW2: Back"));
+    }
+
+    function drawCalibWizardScreen() {
+      tft.fillScreen(COL.BLACK);
+      tft.fillRect(0, 0, 320, 34, COL.HDR_BG);
+      tft.setCursor(10, 9); tft.setTextSize(2); tft.setTextColor(COL.CYAN);
+      tft.print(tr("KALIBRACJA KLATKI 35MM", "35MM FRAME CALIBRATION"));
+
+      if (state.calibStep === 0) {
+        tft.setTextSize(2); tft.setCursor(12, 58); tft.setTextColor(COL.YELLOW);
+        tft.print(tr("WCIAGANIE FILMU...", "PULLING LEADER..."));
+        tft.setTextSize(1); tft.setCursor(12, 92); tft.setTextColor(COL.WHITE);
+        tft.print(tr("Silnik obraca rolki przez 2 sekundy.", "Motor pulls film rollers for 2 seconds."));
+      } else if (state.calibStep === 1) {
+        tft.setTextSize(2); tft.setCursor(10, 46); tft.setTextColor(COL.GREEN);
+        tft.print(tr("KROK 1/3: POCZ. KL. 1", "STEP 1/3: FR.1 START"));
+        tft.setTextSize(1); tft.setTextColor(COL.WHITE);
+        tft.setCursor(10, 76); tft.print(tr("Wyrownaj POCZATEK 1. KLATKI do PRAWEJ", "Align FRAME 1 START to RIGHT edge"));
+        tft.setCursor(10, 90); tft.print(tr("krawedzi okienka i kliknij SW1.", "of gate and click SW1."));
+        tft.setCursor(10, 132); tft.setTextSize(2); tft.setTextColor(COL.CYAN);
+        tft.print(`${tr("Poz:", "Pos:")} ${state.tmcStepCount} ${tr("kr.", "st.")}`);
+      } else if (state.calibStep === 2) {
+        tft.setTextSize(2); tft.setCursor(10, 46); tft.setTextColor(COL.ORANGE);
+        tft.print(tr("KROK 2/3: KONIEC KL. 1", "STEP 2/3: FR.1 END"));
+        tft.setTextSize(1); tft.setTextColor(COL.WHITE);
+        tft.setCursor(10, 76); tft.print(tr("Wyrownaj KONIEC 1. KLATKI do LEWEJ", "Align FRAME 1 END to LEFT edge"));
+        tft.setCursor(10, 90); tft.print(tr("krawedzi okienka i kliknij SW1.", "of gate and click SW1."));
+        tft.setCursor(10, 132); tft.setTextSize(2); tft.setTextColor(COL.CYAN);
+        tft.print(`${tr("Klatka:", "Frame:")} ${Math.abs(state.tmcStepCount - state.calibPos1)} ${tr("kr.", "st.")}`);
+      } else if (state.calibStep === 3) {
+        tft.setTextSize(2); tft.setCursor(10, 46); tft.setTextColor(COL.CYAN);
+        tft.print(tr("KROK 3/3: POCZ. KL. 2", "STEP 3/3: FR.2 START"));
+        tft.setTextSize(1); tft.setTextColor(COL.WHITE);
+        tft.setCursor(10, 76); tft.print(tr("Przewin przez szczeline do POCZATKU", "Advance past gap to FRAME 2 START"));
+        tft.setCursor(10, 90); tft.print(tr("2. KLATKI z PRAWEJ strony i kliknij SW1.", "at RIGHT edge and click SW1."));
+        tft.setCursor(10, 132); tft.setTextSize(2); tft.setTextColor(COL.CYAN);
+        tft.print(`${tr("Szczel:", "Gap:")} ${Math.abs(state.tmcStepCount - state.calibPos2)} ${tr("kr.", "st.")}`);
+      } else {
+        tft.setTextSize(2); tft.setCursor(10, 44); tft.setTextColor(COL.GREEN);
+        tft.print(tr("KALIBRACJA GOTOWA!", "CALIBRATION DONE!"));
+        tft.setTextSize(1); tft.setTextColor(COL.WHITE);
+        tft.setCursor(12, 76); tft.print(`${tr("Klatka:", "Frame:")} ${state.calibratedFrameSteps} ${tr("kr.", "st.")} | ${tr("Szczelina:", "Gap:")} ${state.calibratedGapSteps} ${tr("kr.", "st.")}`);
+        tft.setCursor(12, 96); tft.print(`${tr("PELNY SKOK:", "TOTAL PITCH:")} ${state.calibratedPitchSteps} ${tr("kr.", "st.")} (${state.tmcSpeedHz} Hz)`);
+        tft.setCursor(12, 175); tft.setTextColor(COL.GREEN); tft.print(tr("SW1: Cofnij na 1. klatke i zakoncz", "SW1: Rewind to frame 1 & finish"));
+        tft.setCursor(12, 195); tft.setTextColor(COL.LGRAY); tft.print(tr("SW2: Zostan na 2. klatce i zakoncz", "SW2: Stay on frame 2 & finish"));
+      }
+    }
+
+    function renderScreen() {
+      switch (state.screen) {
+        case SCREEN.SPLASH:        drawSplashScreen(); break;
+        case SCREEN.HOME:          drawHomeScreen(); break;
+        case SCREEN.SPECTRUM_PLOT: drawSpectrumPlotScreen(); break;
+        case SCREEN.GAMUT_INFO:    drawGamutInfoScreen(); break;
+        case SCREEN.WHITE_PLOT:    drawWhitePlotScreen(); break;
+        case SCREEN.CALIB_WIZARD:  drawCalibWizardScreen(); break;
+        default:                   drawMenuScreen(); break;
+      }
+      updateHardwareBenchUI();
+    }
+
+    // =========================================================================
+    // 9. LIVE LED PREVIEW & BENCH TELEMETRY SYNC
+    // =========================================================================
+    function updateHardwareBenchUI() {
+      document.getElementById("lblScreenId").textContent = `SCREEN: ${SCREEN_NAMES[state.screen]}`;
+      document.getElementById("lblEditBadge").textContent = state.editMode ? "EDIT MODE (*)" : "NAVIGATE (>)";
+      document.getElementById("lblEditBadge").style.color = state.editMode ? "#22c55e" : "#8b9bb0";
+      document.getElementById("lblPwmFreq").textContent = `${(state.pwmFreqHz / 1000).toFixed(1)} kHz (11-bit)`;
+      document.getElementById("telShutter").textContent = state.shutterPinActive ? "HIGH (1s)" : "LOW";
+      document.getElementById("telSteps").textContent = `${state.tmcStepCount} st`;
+      document.getElementById("telLang").textContent = state.uiLangEn ? "EN" : "PL";
+
+      const dotTemp = document.getElementById("dotTemp");
+      dotTemp.className = "status-led" + (state.thermalLockout ? " alarm" : "");
+      document.getElementById("lblTempLed").textContent = state.thermalLockout ? "TMP302 ALARM" : "TMP302 OK";
+
+      const dotProbe = document.getElementById("dotProbe");
+      dotProbe.className = "status-led" + (state.probeMode === "off" ? " probe-off" : (state.probeMode === "fault" ? " alarm" : ""));
+
+      // Compute active 4-channel duty & percentage
+      let pct = [0, 0, 0, 0], duty = [0, 0, 0, 0];
+      if (!state.thermalLockout) {
+        if (state.activeRgb01) {
+          for (let i = 0; i < 3; i++) {
+            pct[i + 1] = state.activeRgb01[i] / 10;
+            duty[i + 1] = permille01ToDuty(i + 1, state.activeRgb01[i]);
+          }
+        } else {
+          for (let i = 0; i < 4; i++) {
+            pct[i] = state.ledPermille[i] / 4;
+            duty[i] = permilleToDuty(i, state.ledPermille[i]);
+          }
+        }
+      }
+
+      const ids = ["W", "R", "G", "B"];
+      for (let i = 0; i < 4; i++) {
+        document.getElementById("bar" + ids[i]).style.width = `${(duty[i] / PWM_MAX_DUTY) * 100}%`;
+        document.getElementById("val" + ids[i]).textContent = `${pct[i].toFixed(1)}% (${duty[i]})`;
+      }
+
+      // Realistic additive RGBW swatch mix
+      const wNorm = duty[0] / PWM_MAX_DUTY;
+      const rNorm = Math.min(1, duty[1] / PWM_MAX_DUTY + wNorm * 0.98);
+      const gNorm = Math.min(1, duty[2] / PWM_MAX_DUTY + wNorm * 0.97);
+      const bNorm = Math.min(1, duty[3] / PWM_MAX_DUTY + wNorm * 0.92);
+      const total = Math.max(rNorm, gNorm, bNorm);
+      const swatch = document.getElementById("lightSwatch");
+      if (total < 0.01) {
+        swatch.style.background = "#0a0c10";
+        swatch.style.boxShadow = "inset 0 0 18px rgba(0,0,0,0.8)";
+        swatch.textContent = "OFF";
+      } else {
+        const R = Math.round(Math.pow(rNorm, 0.7) * 255);
+        const G = Math.round(Math.pow(gNorm, 0.7) * 255);
+        const B = Math.round(Math.pow(bNorm, 0.7) * 255);
+        swatch.style.background = `rgb(${R},${G},${B})`;
+        swatch.style.boxShadow = `0 0 ${Math.round(12 + total * 26)}px rgba(${R},${G},${B},0.55), inset 0 0 12px rgba(255,255,255,0.25)`;
+        swatch.textContent = `${Math.round(total * 100)}%`;
+      }
+    }
+
+    // =========================================================================
+    // 10. FIRMWARE ACTIONS & INPUT HANDLERS (EC11, SW1, SW2)
+    // =========================================================================
+    function stopAllOutputs() {
+      state.sweepState = 0;
+      state.liveCalState = 0;
+      state.singleChPreview = 0;
+      state.wUseTierIdx = -1;
+      state.activeRgb01 = null;
+      state.ledPermille = [0, 0, 0, 0];
+      state.jtagEfuseArmed = false;
+      state.shutterIntervalEn = false;
+      state.shutterPinActive = false;
+      state.drvMode = 0;
+      state.auxCh[0].mode = 0;
+      state.auxCh[1].mode = 0;
+      state.batchState = 0;
+      state.encoderJogMode = false;
+      state.tmcMode = 0;
+    }
+
+    function applyWhiteUseOutput() {
+      if (state.wUseTierIdx < 0 || !state.whiteCalTbl[state.wUseProfIdx][state.wUseTierIdx].valid) {
+        state.activeRgb01 = null;
+        state.ledPermille = [0, 0, 0, 0];
+      } else {
+        state.activeRgb01 = state.whiteCalTbl[state.wUseProfIdx][state.wUseTierIdx].rgb.slice();
+      }
+    }
+
+    function startSweepSim() {
+      if (state.thermalLockout) return;
+      state.sweepNoProbe = false;
+      if (state.probeMode === "off") { state.sweepNoProbe = true; renderScreen(); return; }
+      state.singleChPreview = 0;
+      state.activeRgb01 = null;
+      state.sweepState = 1;
+      state.sweepCh = 0;
+      state.sweepStep = 1;
+      state.sweepTimer = performance.now();
+      renderScreen();
+    }
+
+    function startLiveCalSim() {
+      if (state.thermalLockout) return;
+      state.liveCalNoProbe = false;
+      state.liveCalSensorFault = false;
+      if (state.probeMode === "off") { state.liveCalNoProbe = true; renderScreen(); return; }
+      if (state.probeMode === "fault") { state.liveCalSensorFault = true; renderScreen(); return; }
+      state.liveCalProfRun = state.wCalProfIdx;
+      state.liveCalTierRun = state.wCalTierIdx;
+      state.liveCalState = 1; // Dark frame
+      state.liveCalStep = 0;
+      state.liveCalTimer = performance.now();
+      const base = (state.wCalTierIdx + 1) * 100;
+      state.liveWorkRgb = [base, base, base];
+      state.activeRgb01 = null;
+      state.ledPermille = [0, 0, 0, 0];
+      renderScreen();
+    }
+
+    let knobAngle = 0;
+    function rotateEncoder(dir) {
+      knobAngle += dir * 18;
+      document.getElementById("encoderDial").style.transform = `rotate(${knobAngle}deg)`;
+
+      if (state.screen === SCREEN.SPLASH) return;
+      if (state.screen === SCREEN.HOME) {
+        state.homeSelection = (state.homeSelection + (dir > 0 ? 1 : 5)) % 6;
+      } else if (state.screen === SCREEN.SPECTRUM_PLOT) {
+        state.plotViewMode = (state.plotViewMode + (dir > 0 ? 1 : 5)) % 6;
+      } else if (state.screen === SCREEN.GAMUT_INFO) {
+        state.gamutPageMode = (state.gamutPageMode + (dir > 0 ? 1 : 3)) % 4;
+      } else if (state.screen === SCREEN.WHITE_PLOT) {
+        state.whitePlotSubView = (state.whitePlotSubView + 1) % 2;
+      } else if (state.screen === SCREEN.CALIB_WIZARD) {
+        if (state.calibStep >= 1 && state.calibStep <= 3) {
+          state.tmcStepCount += dir * 25;
+        }
+      } else if (state.screen === SCREEN.ROLLER_TEST && state.encoderJogMode) {
+        state.tmcStepCount += dir * Math.max(1, Math.floor(MICROSTEPS[state.mstepIdx] / 2));
+      } else if (!state.editMode) {
+        state.jtagEfuseArmed = false;
+        const total = getActiveMenuCount();
+        state.currentMenu = (state.currentMenu + (dir > 0 ? 1 : total - 1)) % total;
+        if (state.currentMenu < state.menuTopIndex) state.menuTopIndex = state.currentMenu;
+        else if (state.currentMenu >= state.menuTopIndex + VISIBLE_ROWS) state.menuTopIndex = state.currentMenu - VISIBLE_ROWS + 1;
+      } else if (state.screen === SCREEN.GENERAL_TEST) {
+        state.activeRgb01 = null;
+        const m = state.currentMenu;
+        if (m <= 3) state.ledPermille[m] = Math.max(0, Math.min(400, state.ledPermille[m] + dir * 4));
+        else if (m === 4) {
+          state.shutterIntervalEn = !state.shutterIntervalEn;
+          state.shutterPinActive = state.shutterIntervalEn;
+          state.shutterPhaseStart = performance.now();
+        } else if (m === 5) state.drvMode = (state.drvMode + (dir > 0 ? 1 : 3)) % 4;
+        else if (m === 6) state.auxCh[0].mode = (state.auxCh[0].mode + (dir > 0 ? 1 : 2)) % 3;
+        else if (m === 7) state.auxCh[0].dutyPct = Math.max(0, Math.min(100, state.auxCh[0].dutyPct + dir * 5));
+        else if (m === 8) state.auxCh[0].freqDeciHz = Math.max(1, Math.min(10000, state.auxCh[0].freqDeciHz + dir * 5));
+        else if (m === 9) state.auxCh[1].mode = (state.auxCh[1].mode + (dir > 0 ? 1 : 2)) % 3;
+        else if (m === 10) state.auxCh[1].dutyPct = Math.max(0, Math.min(100, state.auxCh[1].dutyPct + dir * 5));
+        else if (m === 11) state.auxCh[1].freqDeciHz = Math.max(1, Math.min(10000, state.auxCh[1].freqDeciHz + dir * 5));
+        else if (m === 13) state.tmcMode = (state.tmcMode + (dir > 0 ? 1 : 3)) % 4;
+      } else if (state.screen === SCREEN.ROLLER_TEST) {
+        const m = state.currentMenu;
+        if (m === 1) {
+          const oldM = MICROSTEPS[state.mstepIdx];
+          state.mstepIdx = Math.max(0, Math.min(8, state.mstepIdx + dir));
+          const newM = MICROSTEPS[state.mstepIdx];
+          state.calibratedFrameSteps = Math.max(10, Math.round((state.calibratedFrameSteps * newM) / oldM));
+          state.calibratedGapSteps = Math.max(0, Math.round((state.calibratedGapSteps * newM) / oldM));
+          state.calibratedPitchSteps = state.calibratedFrameSteps + state.calibratedGapSteps;
+        } else if (m === 2) state.tmcSpeedHz = Math.max(50, Math.min(6000, state.tmcSpeedHz + dir * 100));
+        else if (m === 3) state.tmcStallThresh = Math.max(0, Math.min(250, state.tmcStallThresh + dir * 5));
+        else if (m === 5) { state.calibratedFrameSteps = Math.max(10, state.calibratedFrameSteps + dir * 10); state.calibratedPitchSteps = state.calibratedFrameSteps + state.calibratedGapSteps; }
+        else if (m === 6) { state.calibratedGapSteps = Math.max(0, state.calibratedGapSteps + dir * 5); state.calibratedPitchSteps = state.calibratedFrameSteps + state.calibratedGapSteps; }
+        else if (m === 7) { state.calibratedPitchSteps = Math.max(state.calibratedFrameSteps, state.calibratedPitchSteps + dir * 10); state.calibratedGapSteps = state.calibratedPitchSteps - state.calibratedFrameSteps; }
+        else if (m === 8) state.batchIdx = (state.batchIdx + (dir > 0 ? 1 : 4)) % 5;
+        else if (m === 10) state.tmcMode = (state.tmcMode + (dir > 0 ? 1 : 3)) % 4;
+      } else if (state.screen === SCREEN.SPECTRO_TEST) {
+        if (state.currentMenu === 4 && state.sweepState === 0) {
+          state.singleChPreview = (state.singleChPreview + (dir > 0 ? 1 : 4)) % 5;
+          state.activeRgb01 = null;
+          state.ledPermille = [0, 0, 0, 0];
+          if (state.singleChPreview === 1) state.ledPermille[1] = state.specData.calPermille[0];
+          else if (state.singleChPreview === 2) state.ledPermille[2] = state.specData.calPermille[1];
+          else if (state.singleChPreview === 3) state.ledPermille[3] = state.specData.calPermille[2];
+          else if (state.singleChPreview === 4) state.ledPermille[0] = state.specData.calPermille[3];
+        }
+      } else if (state.screen === SCREEN.POWER_CFG) {
+        const m = state.currentMenu;
+        if (m === 0) {
+          state.pwmFreqHz = Math.max(30000, Math.min(38000, state.pwmFreqHz + dir * 100));
+          state.nvsDirty = true;
+        } else if (m >= 1 && m <= 4) {
+          const ci = m - 1;
+          state.ceilingPct[ci] = Math.max(10, Math.min(100, state.ceilingPct[ci] + dir));
+          state.nvsDirty = true;
+        }
+      } else if (state.screen === SCREEN.WHITE_CALIB && state.liveCalState === 0) {
+        if (state.currentMenu === 1) state.wCalProfIdx = (state.wCalProfIdx + (dir > 0 ? 1 : 8)) % 9;
+        else if (state.currentMenu === 2) state.wCalTierIdx = Math.max(0, Math.min(9, state.wCalTierIdx + dir));
+      } else if (state.screen === SCREEN.WHITE_USE) {
+        if (state.currentMenu === 0) {
+          state.wUseProfIdx = (state.wUseProfIdx + (dir > 0 ? 1 : 8)) % 9;
+          if (state.wUseTierIdx >= 0) state.wUseTierIdx = findNearestCalibratedTier(state.wUseProfIdx, state.wUseTierIdx);
+          applyWhiteUseOutput();
+        } else if (state.currentMenu === 1) {
+          state.wUseTierIdx = stepWhiteUseTier(state.wUseProfIdx, state.wUseTierIdx, dir);
+          applyWhiteUseOutput();
+        }
+      }
+      renderScreen();
+    }
+
+    function pressSW1() {
+      if (state.screen === SCREEN.SPLASH) {
+        state.screen = SCREEN.HOME;
+        renderScreen();
+        return;
+      }
+      if (state.filmJammedFlag) {
+        state.filmJammedFlag = false;
+        renderScreen();
+        return;
+      }
+      if (state.screen === SCREEN.SPECTRUM_PLOT || state.screen === SCREEN.GAMUT_INFO) {
+        state.screen = SCREEN.SPECTRO_TEST; renderScreen(); return;
+      }
+      if (state.screen === SCREEN.WHITE_PLOT) {
+        state.screen = state.whitePlotReturn; renderScreen(); return;
+      }
+      if (state.screen === SCREEN.HOME) {
+        state.currentMenu = 0; state.menuTopIndex = 0; state.editMode = false;
+        const map = [SCREEN.GENERAL_TEST, SCREEN.ROLLER_TEST, SCREEN.SPECTRO_TEST, SCREEN.POWER_CFG, SCREEN.WHITE_CALIB, SCREEN.WHITE_USE];
+        state.screen = map[state.homeSelection];
+        if (state.screen === SCREEN.WHITE_USE) state.wUseTierIdx = -1;
+        renderScreen(); return;
+      }
+      if (state.screen === SCREEN.CALIB_WIZARD) {
+        if (state.calibStep === 0) { state.calibStep = 1; state.calibPos1 = state.tmcStepCount; }
+        else if (state.calibStep === 1) { state.calibPos1 = state.tmcStepCount; state.calibStep = 2; }
+        else if (state.calibStep === 2) {
+          state.calibPos2 = state.tmcStepCount;
+          if (Math.abs(state.calibPos2 - state.calibPos1) >= 10) state.calibratedFrameSteps = Math.abs(state.calibPos2 - state.calibPos1);
+          state.calibStep = 3;
+        } else if (state.calibStep === 3) {
+          state.calibPos3 = state.tmcStepCount;
+          state.calibratedGapSteps = Math.abs(state.calibPos3 - state.calibPos2);
+          state.calibratedPitchSteps = state.calibratedFrameSteps + state.calibratedGapSteps;
+          state.calibStep = 4;
+        } else {
+          state.tmcStepCount = state.calibPos2;
+          state.screen = SCREEN.ROLLER_TEST;
+        }
+        renderScreen(); return;
+      }
+
+      const m = state.currentMenu;
+      if (state.screen === SCREEN.GENERAL_TEST) {
+        if (m === 12) {
+          if (!state.jtagEfuseBurned) {
+            if (!state.jtagEfuseArmed) state.jtagEfuseArmed = true;
+            else { state.jtagEfuseBurned = true; state.jtagEfuseArmed = false; }
+          }
+        } else if (m === 14) stopAllOutputs();
+        else if (m === 15) { stopAllOutputs(); state.screen = SCREEN.HOME; }
+        else state.editMode = !state.editMode;
+      } else if (state.screen === SCREEN.ROLLER_TEST) {
+        if (m === 0) { state.encoderJogMode = !state.encoderJogMode; state.editMode = state.encoderJogMode; }
+        else if (m === 4) { state.batchState = 0; state.encoderJogMode = false; state.editMode = false; state.screen = SCREEN.CALIB_WIZARD; state.calibStep = 0; state.calibTimer = performance.now(); }
+        else if (m === 9) {
+          if (state.batchState !== 0) { state.batchState = 0; state.shutterPinActive = false; }
+          else { state.batchTotalFrames = BATCH_OPTS[state.batchIdx]; state.batchCurrentFrame = 1; state.batchState = 1; state.batchTimer = performance.now(); }
+        } else if (m === 11) { stopAllOutputs(); state.screen = SCREEN.HOME; }
+        else state.editMode = !state.editMode;
+      } else if (state.screen === SCREEN.SPECTRO_TEST) {
+        if (m === 1) { if (state.sweepState !== 0) { state.sweepState = 0; state.ledPermille = [0,0,0,0]; } else startSweepSim(); }
+        else if (m === 2) state.screen = SCREEN.SPECTRUM_PLOT;
+        else if (m === 3) state.screen = SCREEN.GAMUT_INFO;
+        else if (m === 4 && state.sweepState === 0) state.editMode = !state.editMode;
+        else if (m === 8) { stopAllOutputs(); state.screen = SCREEN.HOME; }
+      } else if (state.screen === SCREEN.POWER_CFG) {
+        if (m === 5) {
+          state.uiLangEn = !state.uiLangEn;
+          try { localStorage.setItem("spectrilux_langEn", state.uiLangEn ? "1" : "0"); } catch {}
+        } else if (m === 6) { state.ceilingPct = [100,100,100,100]; state.nvsDirty = false; }
+        else if (m === 7) state.nvsDirty = false;
+        else if (m === 8) { state.editMode = false; state.nvsDirty = false; state.screen = SCREEN.HOME; }
+        else { state.editMode = !state.editMode; if (!state.editMode) state.nvsDirty = false; }
+      } else if (state.screen === SCREEN.WHITE_CALIB) {
+        if (m === 3) { if (state.liveCalState !== 0) { state.liveCalState = 0; state.activeRgb01 = null; } else startLiveCalSim(); }
+        else if (m === 4) { state.whitePlotReturn = SCREEN.WHITE_CALIB; state.whitePlotSubView = 0; state.screen = SCREEN.WHITE_PLOT; }
+        else if (m === 7 && state.liveCalState === 0) { state.whiteCalTbl[state.wCalProfIdx][state.wCalTierIdx].valid = 0; }
+        else if (m === 8) { stopAllOutputs(); state.editMode = false; state.screen = SCREEN.HOME; }
+        else if ((m === 1 || m === 2) && state.liveCalState === 0) state.editMode = !state.editMode;
+      } else if (state.screen === SCREEN.WHITE_USE) {
+        if (m === 5) { state.whitePlotReturn = SCREEN.WHITE_USE; state.whitePlotSubView = 0; state.screen = SCREEN.WHITE_PLOT; }
+        else if (m === 6) { state.wUseTierIdx = -1; state.editMode = false; applyWhiteUseOutput(); }
+        else if (m === 7) { stopAllOutputs(); state.editMode = false; state.screen = SCREEN.HOME; }
+        else if (m === 0 || m === 1) state.editMode = !state.editMode;
+      }
+      renderScreen();
+    }
+
+    function pressSW2() {
+      if (state.screen === SCREEN.SPLASH) { state.screen = SCREEN.HOME; renderScreen(); return; }
+      if (state.screen === SCREEN.SPECTRUM_PLOT || state.screen === SCREEN.GAMUT_INFO) { state.screen = SCREEN.SPECTRO_TEST; renderScreen(); return; }
+      if (state.screen === SCREEN.WHITE_PLOT) { state.screen = state.whitePlotReturn; renderScreen(); return; }
+      if (state.screen === SCREEN.CALIB_WIZARD && state.calibStep === 4) { state.screen = SCREEN.ROLLER_TEST; renderScreen(); return; }
+      state.filmJammedFlag = false;
+      state.editMode = false;
+      state.tmcStepCount = 0;
+      stopAllOutputs();
+      renderScreen();
+    }
+
+    // =========================================================================
+    // 11. REAL-TIME SIMULATION TICK LOOP
+    // =========================================================================
+    function tick() {
+      const now = performance.now();
+      let dirty = false;
+
+      // Splash auto-advance
+      if (state.screen === SCREEN.SPLASH && now >= state.splashUntil) {
+        state.screen = SCREEN.HOME;
+        dirty = true;
+      }
+
+      // Shutter interval in General Test
+      if (state.shutterIntervalEn && state.batchState === 0) {
+        const el = now - state.shutterPhaseStart;
+        if (state.shutterPinActive && el >= 1000) { state.shutterPinActive = false; state.shutterPhaseStart = now; dirty = true; }
+        else if (!state.shutterPinActive && el >= 5000) { state.shutterPinActive = true; state.shutterPhaseStart = now; dirty = true; }
+      }
+
+      // Continuous TMC2209 motion
+      if (state.tmcMode === 1 || state.tmcMode === 2) {
+        state.tmcStepCount += (state.tmcMode === 1 ? 1 : -1) * Math.max(1, Math.round(state.tmcSpeedHz / 60));
+        state.liveSgResult = 160 + Math.floor(Math.sin(now / 250) * 18);
+        dirty = true;
+      }
+
+      // Calib Wizard leader pull
+      if (state.screen === SCREEN.CALIB_WIZARD && state.calibStep === 0 && now - state.calibTimer >= 2000) {
+        state.calibStep = 1;
+        state.calibPos1 = state.tmcStepCount;
+        dirty = true;
+      }
+
+      // Batch Scan animation
+      if (state.batchState !== 0) {
+        if (state.batchState === 1) {
+          state.tmcStepCount += 80;
+          if (now - state.batchTimer >= 700) { state.batchState = 2; state.shutterPinActive = true; state.batchTimer = now; }
+          dirty = true;
+        } else if (state.batchState === 2 && now - state.batchTimer >= 600) {
+          state.shutterPinActive = false; state.batchState = 3; state.batchTimer = now; dirty = true;
+        } else if (state.batchState === 3 && now - state.batchTimer >= 350) {
+          if (state.batchCurrentFrame < state.batchTotalFrames) {
+            state.batchCurrentFrame++; state.batchState = 1; state.batchTimer = now;
+          } else {
+            state.batchState = 0;
+          }
+          dirty = true;
+        }
+      }
+
+      // 4-Channel Sweep Simulation (~8 seconds total)
+      if (state.sweepState === 1 && now - state.sweepTimer >= 75) {
+        state.sweepTimer = now;
+        if (state.probeMode === "off") { state.sweepState = 0; state.sweepNoProbe = true; state.ledPermille = [0,0,0,0]; dirty = true; }
+        else {
+          state.sweepStep += 16;
+          if (state.sweepStep > 400) {
+            state.ledPermille = [0,0,0,0];
+            state.sweepCh++;
+            if (state.sweepCh > 3) { state.sweepState = 0; }
+            else { state.sweepState = 2; state.sweepStep = 1; }
+          } else {
+            state.ledPermille = [0,0,0,0];
+            const map = [1, 2, 3, 0];
+            state.ledPermille[map[state.sweepCh]] = state.sweepStep;
+            const frac = state.sweepStep / 400;
+            for (let w = 0; w < 12; w++) state.liveStepSpec[w] = Math.round(BASE_SPECTRA[state.sweepCh][w] * frac);
+          }
+          dirty = true;
+        }
+      } else if (state.sweepState === 2 && now - state.sweepTimer >= 600) {
+        state.sweepState = 1; state.sweepTimer = now; dirty = true;
+      }
+
+      // Live 0.1% White Calibration Simulation (~4 seconds)
+      if (state.liveCalState === 1 && now - state.liveCalTimer >= 350) {
+        state.liveCalState = 2; state.liveCalStep = 1; state.liveCalTimer = now; dirty = true;
+      } else if (state.liveCalState === 2 && now - state.liveCalTimer >= 110) {
+        state.liveCalTimer = now;
+        if (state.probeMode === "off") { state.liveCalState = 0; state.liveCalNoProbe = true; state.activeRgb01 = null; dirty = true; }
+        else {
+          state.liveCalStep++;
+          const p = state.liveCalProfRun, t = state.liveCalTierRun;
+          const pct = (t + 1) * 100;
+          const tx = WHITE_TARGET_X10K[p], ty = WHITE_TARGET_Y10K[p];
+          const prog = Math.min(1, state.liveCalStep / 30);
+          // Converge toward realistic RGB mix for target profile
+          const tgtR = Math.round(pct * (tx / 3300));
+          const tgtG = Math.round(pct * (ty / 3350));
+          const tgtB = Math.round(pct * (1.95 - (tx + ty) / 6800));
+          state.liveWorkRgb = [
+            Math.max(10, Math.min(1000, Math.round(pct + (tgtR - pct) * prog))),
+            Math.max(10, Math.min(1000, Math.round(pct + (tgtG - pct) * prog))),
+            Math.max(10, Math.min(1000, Math.round(pct + (tgtB - pct) * prog)))
+          ];
+          state.activeRgb01 = state.liveWorkRgb.slice();
+          state.liveStepSpec = synthRgbSpectrum(state.liveWorkRgb[0], state.liveWorkRgb[1], state.liveWorkRgb[2]);
+          state.liveWorkErr10k = Math.max(3, Math.round((1 - prog) * 320));
+          state.liveWorkMeasX = Math.round(tx + (1 - prog) * 180);
+          state.liveWorkMeasY = Math.round(ty - (1 - prog) * 140);
+          state.liveWorkLuxX10 = Math.round(pct * 12.2);
+          state.liveWorkCctK = p === 0 ? 5005 : p === 1 ? 5502 : p === 2 ? 6500 : p === 3 ? 7510 : p === 4 ? 3205 : p === 5 ? 2860 : 5495;
+
+          if (state.liveCalStep >= 30) {
+            const slot = state.whiteCalTbl[p][t];
+            slot.valid = 1; slot.flags = 0x80;
+            slot.rgb = state.liveWorkRgb.slice();
+            slot.luxX10 = state.liveWorkLuxX10;
+            slot.cctK = state.liveWorkCctK;
+            slot.measX = state.liveWorkMeasX;
+            slot.measY = state.liveWorkMeasY;
+            slot.err10k = state.liveWorkErr10k;
+            slot.spec = state.liveStepSpec.slice();
+            state.liveCalState = 0;
+            state.activeRgb01 = null;
+          }
+          dirty = true;
+        }
+      }
+
+      if (dirty) renderScreen();
+      requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 12. EVENT WIRING (MOUSE, WHEEL, DRAG, KEYBOARD, LAB CONTROLS)
+    // =========================================================================
+    function setScale(mult) {
+      canvas.style.width = `${320 * mult}px`;
+      canvas.style.height = `${240 * mult}px`;
+      document.getElementById("btnScale1x").classList.toggle("active", mult === 1);
+      document.getElementById("btnScale2x").classList.toggle("active", mult === 2);
+    }
+    setScale(2);
+
+    document.getElementById("btnScale1x").addEventListener("click", () => setScale(1));
+    document.getElementById("btnScale2x").addEventListener("click", () => setScale(2));
+    document.getElementById("btnReplaySplash").addEventListener("click", () => {
+      state.screen = SCREEN.SPLASH;
+      state.splashUntil = performance.now() + 3000;
+      renderScreen();
+    });
+
+    document.getElementById("btnSw1").addEventListener("click", (e) => { e.stopPropagation(); pressSW1(); });
+    document.getElementById("btnSw2").addEventListener("click", pressSW2);
+    document.getElementById("btnEncDec").addEventListener("click", () => rotateEncoder(-1));
+    document.getElementById("btnEncInc").addEventListener("click", () => rotateEncoder(1));
+
+    // Scroll wheel over TFT or knob
+    const onWheel = (e) => {
+      e.preventDefault();
+      rotateEncoder(e.deltaY > 0 ? 1 : -1);
+    };
+    canvas.addEventListener("wheel", onWheel, { passive: false });
+    const knob = document.getElementById("encoderKnob");
+    knob.addEventListener("wheel", onWheel, { passive: false });
+
+    // Circular drag on EC11 knob
+    let dragging = false, lastDragAngle = 0, angleAccum = 0;
+    const getAngle = (e) => {
+      const r = knob.getBoundingClientRect();
+      const pt = e.touches ? e.touches[0] : e;
+      return Math.atan2(pt.clientY - (r.top + r.height / 2), pt.clientX - (r.left + r.width / 2)) * (180 / Math.PI);
+    };
+    const startDrag = (e) => {
+      if (e.target.id === "btnSw1") return;
+      dragging = true; lastDragAngle = getAngle(e); angleAccum = 0;
+    };
+    const moveDrag = (e) => {
+      if (!dragging) return;
+      let a = getAngle(e), diff = a - lastDragAngle;
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      lastDragAngle = a;
+      angleAccum += diff;
+      if (Math.abs(angleAccum) >= 18) {
+        const steps = Math.trunc(angleAccum / 18);
+        angleAccum -= steps * 18;
+        rotateEncoder(steps > 0 ? 1 : -1);
+      }
+    };
+    const endDrag = () => { dragging = false; };
+    knob.addEventListener("mousedown", startDrag);
+    knob.addEventListener("touchstart", startDrag, { passive: true });
+    window.addEventListener("mousemove", moveDrag);
+    window.addEventListener("touchmove", moveDrag, { passive: true });
+    window.addEventListener("mouseup", endDrag);
+    window.addEventListener("touchend", endDrag);
+
+    // Keyboard shortcuts
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); rotateEncoder(1); }
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); rotateEncoder(-1); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pressSW1(); }
+      else if (e.key === "Escape") { e.preventDefault(); pressSW2(); }
+    });
+
+    // Lab Simulation Controls
+    document.getElementById("selProbeState").addEventListener("change", (e) => {
+      state.probeMode = e.target.value;
+      renderScreen();
+    });
+
+    document.getElementById("btnProbeTrig").addEventListener("click", () => {
+      if (state.screen === SCREEN.WHITE_CALIB || (state.screen === SCREEN.WHITE_PLOT && state.whitePlotReturn === SCREEN.WHITE_CALIB)) {
+        state.editMode = false; startLiveCalSim();
+      } else if (state.screen === SCREEN.SPECTRO_TEST || state.screen === SCREEN.SPECTRUM_PLOT || state.screen === SCREEN.GAMUT_INFO) {
+        state.editMode = false; startSweepSim();
+      }
+    });
+
+    document.getElementById("btnThermalAlarm").addEventListener("click", (e) => {
+      state.thermalLockout = !state.thermalLockout;
+      e.target.textContent = state.thermalLockout ? "TMP302 Alarm: ACTIVE!" : "TMP302 Alarm: OFF";
+      e.target.classList.toggle("warn-on", state.thermalLockout);
+      if (state.thermalLockout) stopAllOutputs();
+      renderScreen();
+    });
+
+    document.getElementById("btnFilmJam").addEventListener("click", () => {
+      state.batchState = 0; state.encoderJogMode = false; state.editMode = false; state.tmcMode = 0;
+      state.filmJammedFlag = true;
+      if (state.screen === SCREEN.CALIB_WIZARD) state.screen = SCREEN.ROLLER_TEST;
+      renderScreen();
+    });
+
+    document.getElementById("btnQuickLang").addEventListener("click", () => {
+      state.uiLangEn = !state.uiLangEn;
+      try { localStorage.setItem("spectrilux_langEn", state.uiLangEn ? "1" : "0"); } catch {}
+      renderScreen();
+    });
+
+    // Boot
+    renderScreen();
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
