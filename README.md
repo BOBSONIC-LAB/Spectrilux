@@ -18,7 +18,7 @@
 1. **Head (`head/`) — Spectrilux V26-0526** *(OSHWA UID: Pending)*  
    High-CRI RGBW LED light source driven by an `ESP32-S3-WROOM-1U-N16R2` with a 2.4" `ST7789` color TFT display (switchable EN/PL UI), rotary encoder control, 11-bit high-frequency flicker-free PWM (`30–38 kHz`), `TMP302` hardware thermal protection, and onboard `TMC2209` / `DRV8220` / shutter trigger interfaces for automated film scanning.
 2. **Probe (`probe/`) — Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026** *(OSHWA UID: Pending)*  
-   Battery-powered wireless spectrometer probe built around an `ESP32-S3-WROOM-1U-N16R2` and an ams OSRAM `AS7343L-DLGM` **13-channel optical spectral sensor** (`11 VIS + NIR + Clear`, plus flicker detection), communicating with the Head via `ESP-NOW` for closed-loop white-point calibration (including direct optical neutralization of the orange C-41 film base) and CIE 1931 gamut measurement.
+   Battery-powered wireless spectrometer probe built around an `ESP32-S3-WROOM-1U-N16R2` and an ams OSRAM `AS7343L-DLGM` **13-channel optical spectral sensor** (`11 VIS + NIR + Clear`), communicating with the Head via `ESP-NOW` for closed-loop white-point calibration (including direct optical neutralization of the orange C-41 film base) and CIE 1931 gamut measurement.
 
 ---
 
@@ -28,7 +28,7 @@
 | :--- | :--- | :--- |
 | **Directory / OSHWA UID** | [`head/`](head/) — `Pending` | [`probe/`](probe/) — `Pending` |
 | **MCU** | `ESP32-S3-WROOM-1U-N16R2` (16 MB Flash, 2 MB QSPI PSRAM) | `ESP32-S3-WROOM-1U-N16R2` (16 MB Flash, 2 MB QSPI PSRAM) |
-| **Light Source / Sensor** | `54× Bridgelux Thrive 5700K` (high-CRI white) + `48× RGB 3535` LEDs | ams OSRAM `AS7343L-DLGM` (13 optical channels: 11 VIS + NIR + Clear + flicker; pin-to-pin compatible with `TCS34488` with firmware changes) |
+| **Light Source / Sensor** | `54× Bridgelux Thrive 5700K` (high-CRI white) + `48× RGB 3535` LEDs | ams OSRAM `AS7343L-DLGM` (13 optical channels: 11 VIS + NIR + Clear; pin-to-pin compatible with `TCS34488` with firmware changes) |
 | **LED Dimming & Control** | 11-bit PWM (`30–38 kHz`, 100 Hz step), per-channel ceiling `10–100%` (1% step), `0.1%` live white calibration | Auto-gain `AGAIN` (`0.5×–64×`), `120.1 ms` 3-cycle SMUX integration, dark-frame subtraction |
 | **Calibration & Modes** | 9 RGB white profiles (`D50`, `D55`, `D65`, `D75`, `3200K`, `2856K`, `Illum. E`, `C-41`, `RGB Balance`) × 10 power tiers (`10–100%`), Multigrade B&W table | Closed-loop CIE 1931 `x, y` & RGB-balance convergence, 4-channel `R/G/B/W` linearity & spectrum sweep |
 | **UI & Feedback** | 2.4" `ST7789` TFT (`320×240`, live EN/PL UI), rotary encoder + `SW1`/`SW2` | `12× GL2121RGB01H-T` (WS2812-compatible, SMD 2020) status ring, `DRV8601` haptic driver, single-button power & trigger (Opt A touch / Opt B tactile) |

@@ -18,7 +18,7 @@
 1. **Głowica (`head/`) — Spectrilux V26-0526** *(OSHWA UID: Pending)*  
    Źródło światła RGBW o wysokim CRI sterowane układem `ESP32-S3-WROOM-1U-N16R2`, wyposażone w kolorowy wyświetlacz 2,4" `ST7789` (przełączane menu PL/EN), enkoder obrotowy, 11-bitowy PWM bez migotania (`30–38 kHz`), sprzętowe zabezpieczenie termiczne `TMP302` oraz wbudowane sterowniki `TMC2209` / `DRV8220` i wyjście wyzwalania migawki aparatu.
 2. **Sonda (`probe/`) — Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026** *(OSHWA UID: Pending)*  
-   Bateryjna, bezprzewodowa sonda spektrometryczna na `ESP32-S3-WROOM-1U-N16R2` z **13-kanałowym czujnikiem optycznym** ams OSRAM `AS7343L-DLGM` (`11 VIS + NIR + Clear`, plus detekcja migotania), komunikująca się z głowicą przez `ESP-NOW` do kalibracji punktu bieli w pętli zamkniętej (w tym optycznego znoszenia pomarańczowej maski filmów C-41) oraz pomiarów gamutu CIE 1931.
+   Bateryjna, bezprzewodowa sonda spektrometryczna na `ESP32-S3-WROOM-1U-N16R2` z **13-kanałowym czujnikiem optycznym** ams OSRAM `AS7343L-DLGM` (`11 VIS + NIR + Clear`), komunikująca się z głowicą przez `ESP-NOW` do kalibracji punktu bieli w pętli zamkniętej (w tym optycznego znoszenia pomarańczowej maski filmów C-41) oraz pomiarów gamutu CIE 1931.
 
 ---
 
@@ -28,7 +28,7 @@
 | :--- | :--- | :--- |
 | **Katalog / OSHWA UID** | [`head/`](head/) — `Pending` | [`probe/`](probe/) — `Pending` |
 | **Mikrokontroler** | `ESP32-S3-WROOM-1U-N16R2` (16 MB Flash, 2 MB QSPI PSRAM) | `ESP32-S3-WROOM-1U-N16R2` (16 MB Flash, 2 MB QSPI PSRAM) |
-| **Źródło światła / Sensor** | `54× Bridgelux Thrive 5700K` (wysokie CRI) + `48× RGB 3535` | ams OSRAM `AS7343L-DLGM` (13 kanałów optycznych: 11 VIS + NIR + Clear + detekcja migotania; zgodność pin-to-pin z `TCS34488` po zmianach w kodzie) |
+| **Źródło światła / Sensor** | `54× Bridgelux Thrive 5700K` (wysokie CRI) + `48× RGB 3535` | ams OSRAM `AS7343L-DLGM` (13 kanałów optycznych: 11 VIS + NIR + Clear; zgodność pin-to-pin z `TCS34488` po zmianach w kodzie) |
 | **Ściemnianie i pomiar** | 11-bit PWM (`30–38 kHz` co 100 Hz), sufity mocy `10–100%` co 1%, kalibracja bieli co `0,1%` | Auto-gain `AGAIN` (`0,5×–64×`), całkowanie `120,1 ms` (3 cykle SMUX), odejmowanie tła |
 | **Kalibracja i tryby** | 9 profili bieli z RGB (`D50`, `D55`, `D65`, `D75`, `3200K`, `2856K`, `Ilum. E`, `C-41`, `BALANS RGB`) × 10 progów mocy (`10–100%`), tabela Multigrade B&W | Pętla zamknięta CIE 1931 `x, y` i balans RGB, 4-kanałowy skan widma i liniowości `R/G/B/W` |
 | **Interfejs** | TFT 2,4" `ST7789` (`320×240`, menu PL/EN), enkoder + `SW1`/`SW2` | Pierścień `12× GL2121RGB01H-T` (zgodne z WS2812, SMD 2020), sterownik haptyki `DRV8601`, jeden przycisk zasilania i wyzwalania (Opcja A dotyk / Opcja B przycisk) |
