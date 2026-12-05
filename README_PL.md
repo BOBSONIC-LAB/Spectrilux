@@ -90,14 +90,32 @@ Oba urządzenia pracują na module `ESP32-S3-WROOM-1U-N16R2` (**Płytka:** `ESP3
 
 ---
 
+## Aktualny stan projektu, cele i nadchodzące projekty
+
+### System Spectrilux (`V26-0526` + `V3-1026`)
+- [x] **Sprzęt zweryfikowany:** 6-warstwowe PCB Głowicy (`Spectrilux V26-0526`) i bezprzewodowej Sondy (`V3-1026`) zmontowane i przetestowane.
+- [x] **Główny firmware (`v2.9-rc1`):** Działają PWM bez migotania (`30–38 kHz`), 4-kanałowy skan widma, kalibracja bieli RGB co `0,1%`, analiza gamutu CIE 1931 oraz łączność `ESP-NOW`.
+- [x] **Interaktywny symulator UI:** Podgląd menu na żywo uruchomiony na GitHub Pages.
+- [ ] **Certyfikacja OSHWA:** Oczekiwanie na nadanie numerów UID dla Głowicy i Sondy.
+- [ ] **Obudowy drukowane 3D i komora rozpraszająca:** Finalne, światłoszczelne obudowy mechaniczne oraz układ dyfuzorów.
+- [ ] **Automatyczny transport filmu 35 mm:** Mechanika przesuwu filmu na silniku krokowym (`TMC2209` + StallGuard) oraz automatyczne wyzwalanie migawki aparatu.
+- [ ] **Stabilne wydanie firmware `v3.0`:** Dopracowanie kalibracji i pełny automatyczny cykl skanowania.
+
+### Kolejne projekty rozwijane w Bobsonic Lab
+* **Spectrilux Lite** — uproszczona, tańsza wersja głowicy LED zaprojektowana specjalnie pod domową digitalizację negatywów.
+* **Półautomatyczny procesor C-41** — urządzenie do precyzyjnego i powtarzalnego wywoływania filmów kolorowych w domu.
+* **Zaawansowany, zautomatyzowany wielopunktowy światłomierz** — zmotoryzowane narzędzie do precyzyjnych pomiarów optycznych dla fotografii analogowej.
+
+---
+
 ## Pomoc, społeczność i kontakt
 
 * **Zgłaszanie błędów i pytania techniczne:** zakładka **Issues** na GitHubie.
 * **Autor, oficjalne zestawy i licencje komercyjne:** Szymon Soboń — **Bobsonic Lab / Bobsonic Photo-Lab** (`bobsonic.lab@gmail.com`).
-* **Wesprzyj projekt:** [Postaw kawę dla BOBSONIC LAB na buycoffee.to](https://buycoffee.to/bobsoniclab)
+* **Bieżące wydatki projektowe (`buycoffee.to`):** Wsparcie na kolejne rewizje PCB, sensory, komponenty elektroniczne i testy → **[Postaw kawę dla BOBSONIC LAB](https://buycoffee.to/bobsoniclab)**
+* **Zbiórka celowa na stanowisko 3D/CAD (`zrzutka.pl` — start wkrótce):** Wkrótce rusza dedykowana zbiórka na zaplecze do prototypowania (**Bambu Lab X2D Combo z AMS**, Vision Encoder, filamenty techniczne ASA/ABS/PETG z suszarką oraz manipulator **SpaceMouse®**), które pozwoli domknąć obudowy i transporter filmu Spectrilux oraz rozwinąć **Spectrilux Lite**, **procesor C-41** i **wielopunktowy światłomierz**.
 
 <a href="https://buycoffee.to/bobsoniclab" target="_blank"><img src="https://buycoffee.to/static/img/share/share-button-primary--pl.png" width="292" height="76" alt="Postaw kawę dla BOBSONIC LAB na buycoffee.to"></a>
-
 ---
 
 ## Licencje i prawa autorskie
