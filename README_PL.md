@@ -112,8 +112,10 @@ Oba urządzenia pracują na module `ESP32-S3-WROOM-1U-N16R2` (**Płytka:** `ESP3
 
 * **Zgłaszanie błędów i pytania techniczne:** zakładka **Issues** na GitHubie.
 * **Autor, oficjalne zestawy i licencje komercyjne:** Szymon Soboń — **Bobsonic Lab / Bobsonic Photo-Lab** (`bobsonic.lab@gmail.com`).
+* **Zbiórka celowa na stanowisko 3D/CAD (`4fund.com` — cel 1 700 €):** Wesprzyj zakup zaplecza do prototypowania (**Bambu Lab X2D Combo z AMS**, Vision Encoder, filamenty techniczne ASA/ABS/PETG z suszarką oraz manipulator **SpaceMouse®**), które pozwoli domknąć obudowy i przystawki wieloformatowe Spectrilux oraz rozwinąć **Spectrilux Lite**, **półautomatyczny procesor C-41** i **zautomatyzowany wielopunktowy światłomierz** → **[Wesprzyj zbiórkę na 4fund.com](https://4fund.com/pl/6euhrt)**
 * **Bieżące wydatki projektowe (`buycoffee.to`):** Wsparcie na kolejne rewizje PCB, sensory, komponenty elektroniczne i testy → **[Postaw kawę dla BOBSONIC LAB](https://buycoffee.to/bobsoniclab)**
-* **Zbiórka celowa na stanowisko 3D/CAD (`zrzutka.pl` — start wkrótce):** Wkrótce rusza dedykowana zbiórka na zaplecze do prototypowania (**Bambu Lab X2D Combo z AMS**, Vision Encoder, filamenty techniczne ASA/ABS/PETG z suszarką oraz manipulator **SpaceMouse®**), które pozwoli domknąć obudowy i transporter filmu Spectrilux oraz rozwinąć **Spectrilux Lite**, **procesor C-41** i **wielopunktowy światłomierz**.
+
+[![Wesprzyj na 4fund.com](https://img.shields.io/badge/4fund.com-Zbi%C3%B3rka%20na%20stanowisko%203D%2FCAD%20(1%20700%20%E2%82%AC)-2ea44f?style=for-the-badge)](https://4fund.com/pl/6euhrt)
 
 <a href="https://buycoffee.to/bobsoniclab" target="_blank"><img src="https://buycoffee.to/static/img/share/share-button-primary--pl.png" width="292" height="76" alt="Postaw kawę dla BOBSONIC LAB na buycoffee.to"></a>
 ---
