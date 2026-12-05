@@ -112,8 +112,10 @@ Both devices use `ESP32-S3-WROOM-1U-N16R2` (**Board:** `ESP32S3 Dev Module`, **F
 
 * **Bug reports & technical questions:** Open a GitHub Issue in this repository.
 * **Author, Official Kits & Commercial Licensing:** Szymon Soboń — **Bobsonic Lab / Bobsonic Photo-Lab** (`bobsonic.lab@gmail.com`).
+* **3D Printing & CAD Prototyping Setup (`4fund.com` — €1,700 goal):** Help equip the workshop with a multi-material 3D printer (**Bambu Lab X2D Combo + AMS**, Vision Encoder, technical ASA/ABS/PETG filaments & dryer) and a **SpaceMouse®** CAD controller to finalize the Spectrilux enclosures and multi-format carriers, and bring **Spectrilux Lite**, the **semi-automatic C-41 processor**, and the **automated multi-point light meter** to open release → **[Support the 4fund.com campaign](https://4fund.com/6euhrt)**
 * **Ongoing R&D & Prototyping (`buycoffee.to`):** Support day-to-day project expenses such as prototype PCBs, optical sensors, components, and testing → **[Buy a coffee for BOBSONIC LAB](https://buycoffee.to/bobsoniclab)**
-* **3D Printing & CAD Prototyping Setup (`zrzutka.pl` — launching soon):** A dedicated fundraiser is coming soon to equip the workshop with a multi-material 3D printer (**Bambu Lab X2D Combo + AMS**, Vision Encoder, technical ASA/ABS/PETG filaments & dryer) and a **SpaceMouse®** CAD controller to finalize the Spectrilux enclosures/film transport and bring **Spectrilux Lite**, the **C-41 processor**, and the **multi-point light meter** to open release.
+
+[![Support on 4fund.com](https://img.shields.io/badge/4fund.com-3D%2FCAD%20Workshop%20Fundraiser%20(€1%2C700)-2ea44f?style=for-the-badge)](https://4fund.com/6euhrt)
 
 <a href="https://buycoffee.to/bobsoniclab" target="_blank"><img src="https://buycoffee.to/static/img/share/share-button-primary--pl.png" width="292" height="76" alt="Buy a coffee for BOBSONIC LAB on buycoffee.to"></a>
 
