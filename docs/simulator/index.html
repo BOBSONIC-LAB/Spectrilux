@@ -507,6 +507,100 @@
       font-size: 9px;
       color: var(--text-main);
     }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    .pill-btn-jump {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.55);
+      color: #86efac;
+      font-weight: 700;
+    }
+
+    .pill-btn-jump:hover {
+      background: rgba(34, 197, 94, 0.26);
+      border-color: var(--accent-green);
+      color: #ffffff;
+    }
+
+    .fund-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green);
+      flex-shrink: 0;
+    }
+
+    .fund-section {
+      width: 100%;
+      max-width: 1120px;
+      border-left: 3px solid var(--accent-green);
+    }
+
+    .fund-desc {
+      font-size: 11px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin: 0 0 12px 0;
+    }
+
+    .fund-desc strong {
+      color: #ffffff;
+    }
+
+    .fund-compare-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .fund-variant-label {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+      letter-spacing: 0.4px;
+    }
+
+    .fund-frame-compact {
+      position: relative;
+      width: 100%;
+      height: 80px;
+      overflow: hidden;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+
+    .fund-frame-compact iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .fund-direct-link {
+      color: var(--accent-green);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .fund-direct-link:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 560px) {
+      .fund-frame-compact {
+        height: 110px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -523,6 +617,13 @@
       <button id="btnScale1x" class="pill-btn">1× (320×240)</button>
       <button id="btnScale2x" class="pill-btn active">2× (640×480)</button>
       <button id="btnReplaySplash" class="pill-btn">Replay Boot Splash</button>
+      <a
+        href="#support-4fund"
+        class="pill-btn pill-btn-jump"
+        title="Jump to the 4fund 3D/CAD workshop fundraiser widget"
+      >
+        <span class="fund-dot"></span>Support 3D/CAD ↓
+      </a>
     </div>
   </header>
 
@@ -647,6 +748,50 @@
       </div>
     </section>
   </main>
+
+  <!-- Official 4fund Compact Widgets (Comparison Preview: 24 vs 14) -->
+  <section id="support-4fund" class="panel fund-section" aria-label="Support Spectrilux on 4fund">
+    <div class="panel-title">
+      <span>Support Open-Source 3D/CAD Workshop (Goal: €1,700)</span>
+      <a
+        href="https://4fund.com/6euhrt"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="fund-direct-link"
+      >
+        Open on 4fund.com ↗
+      </a>
+    </div>
+    <p class="fund-desc">
+      <strong>Spectrilux PCB &amp; firmware are 100% open-source.</strong> This 4fund campaign funds a multi-material 3D printing &amp; CAD workstation (ASA/ABS/PETG) to release free light-tight enclosures, 35 mm / medium-format carriers, and bring <strong>Spectrilux Lite</strong>, a <strong>semi-auto C-41 processor</strong>, and an <strong>automated light meter</strong> to open release.
+    </p>
+
+    <div class="fund-compare-stack">
+      <div>
+        <div class="fund-variant-label">PODGLĄD A — widget/24 (80px):</div>
+        <div class="fund-frame-compact">
+          <iframe
+            src="https://4fund.com/6euhrt/widget/24"
+            loading="lazy"
+            scrolling="no"
+            title="Spectrilux 4fund widget 24"
+          ></iframe>
+        </div>
+      </div>
+
+      <div>
+        <div class="fund-variant-label">PODGLĄD B — widget/14 (80px):</div>
+        <div class="fund-frame-compact">
+          <iframe
+            src="https://4fund.com/6euhrt/widget/14"
+            loading="lazy"
+            scrolling="no"
+            title="Spectrilux 4fund widget 14"
+          ></iframe>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <script>
   (() => {
