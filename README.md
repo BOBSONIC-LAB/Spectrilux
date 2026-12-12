@@ -54,7 +54,7 @@
 
 ```text
 Spectrilux/
-├── LICENSE                         # Licensing overview (EN)
+├── LICENSE.md                      # Licensing overview (EN)
 ├── LICENSE_SUMMARY_PL.md           # Licensing overview (PL)
 ├── LICENSE-CERN-OHL-S-v2.txt       # Full hardware license text
 ├── LICENSE-GPLv3.txt               # Full firmware license text
