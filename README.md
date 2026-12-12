@@ -4,7 +4,6 @@
 
 [![Support on 4fund.com](https://img.shields.io/badge/4fund.com-3D%2FCAD%20Workshop%20Fundraiser%20(€1%2C700)-2ea44f?style=for-the-badge)](https://4fund.com/6euhrt)
 
-<a href="https://buycoffee.to/bobsoniclab" target="_blank"><img src="https://buycoffee.to/static/img/share/share-button-primary--pl.png" width="292" height="76" alt="Buy a coffee for BOBSONIC LAB on buycoffee.to"></a>
 
 **[Polska wersja (README_PL.md)](README_PL.md)**
 
@@ -140,7 +139,7 @@ Both devices use `ESP32-S3-WROOM-1U-N16R2` (**Board:** `ESP32S3 Dev Module`, **F
 
 [![Support on 4fund.com](https://img.shields.io/badge/4fund.com-3D%2FCAD%20Workshop%20Fundraiser%20(€1%2C700)-2ea44f?style=for-the-badge)](https://4fund.com/6euhrt)
 
-<a href="https://buycoffee.to/bobsoniclab" target="_blank"><img src="https://buycoffee.to/static/img/share/share-button-primary--pl.png" width="292" height="76" alt="Buy a coffee for BOBSONIC LAB on buycoffee.to"></a>
+<a href="https://buycoffee.to/bobsoniclab" target="_blank"><img src="https://buycoffee.to/static/img/share/share-button-primary--en.png" width="292" height="76" alt="Buy a coffee for BOBSONIC LAB on buycoffee.to"></a>
 
 ---
 
