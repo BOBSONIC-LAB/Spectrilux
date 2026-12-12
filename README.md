@@ -2,6 +2,10 @@
 
 [![OSHWA Certified PL000031](https://img.shields.io/badge/OSHWA%20Certified-PL000031-brightgreen)](https://certification.oshwa.org/pl000031.html)
 
+[![Support on 4fund.com](https://img.shields.io/badge/4fund.com-3D%2FCAD%20Workshop%20Fundraiser%20(€1%2C700)-2ea44f?style=for-the-badge)](https://4fund.com/6euhrt)
+
+<a href="https://buycoffee.to/bobsoniclab" target="_blank"><img src="https://buycoffee.to/static/img/share/share-button-primary--pl.png" width="292" height="76" alt="Buy a coffee for BOBSONIC LAB on buycoffee.to"></a>
+
 **[Polska wersja (README_PL.md)](README_PL.md)**
 
 > **Status:** Hardware verified & functional (`V26-0526` / `V3-1026`), officially OSHWA certified as a complete system under UID **[`PL000031`](https://certification.oshwa.org/pl000031.html)**. Firmware **v2.9-rc1** (release candidate — core LED control, high-frequency PWM, 4-channel spectral sweep, 0.1% live RGB white calibration, CIE 1931 gamut analysis, and wireless ESP-NOW communication are working; automated 35mm film-transport mechanics and the v3.0 optical mixing chamber are under active development).
