@@ -7,7 +7,8 @@ https://github.com/BOBSONIC-LAB/Spectrilux/tree/main/probe
 Monorepo Root:
 https://github.com/BOBSONIC-LAB/Spectrilux
 
-OSHWA Certification UID: Pending
+OSHWA Certification UID: PL000031 (certified system — Head + Probe)
+OSHWA Registry URL:      https://certification.oshwa.org/pl000031.html
 
 Applicable Licenses & Policies:
 - Hardware (probe/hardware/): CERN-OHL-S v2 (../LICENSE-CERN-OHL-S-v2.txt)

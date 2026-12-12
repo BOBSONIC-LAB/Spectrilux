@@ -2,9 +2,9 @@
 
 **Copyright © 2026 Szymon Soboń — Bobsonic Lab / Bobsonic Photo-Lab**
 
-To repozytorium (monorepo) zawiera dwa niezależne urządzenia Open Source Hardware tworzące system **Spectrilux**:
-- **Głowica (`head/`):** Spectrilux V26-0526 *(OSHWA UID: Pending)*
-- **Sonda (`probe/`):** Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026 *(OSHWA UID: Pending)*
+To repozytorium (monorepo) zawiera dwa urządzenia Open Source Hardware certyfikowane wspólnie jako system **Spectrilux** pod numerem **OSHWA UID [`PL000031`](https://certification.oshwa.org/pl000031.html)**:
+- **Głowica (`head/`):** Spectrilux V26-0526 *(OSHWA UID: `PL000031` — certyfikacja systemowa)*
+- **Sonda (`probe/`):** Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026 *(OSHWA UID: `PL000031` — certyfikacja systemowa)*
 
 Aby zapewnić pełną zgodność z certyfikacją Open Source Hardware (OSHWA) przy jednoczesnym zabezpieczeniu autorstwa, praw autorskich do grafik oraz tożsamości marki, poszczególne części repozytorium objęte są osobnymi zasadami:
 

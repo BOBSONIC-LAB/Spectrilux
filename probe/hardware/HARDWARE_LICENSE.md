@@ -1,7 +1,7 @@
 # Hardware, PCB & Gerber License — Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026 (Probe)
 
 **Copyright © 2026 Szymon Soboń — Bobsonic Lab / Bobsonic Photo-Lab**  
-**OSHWA UID:** `Pending`
+**OSHWA UID:** [`PL000031`](https://certification.oshwa.org/pl000031.html) *(certified system — Head + Probe)*
 
 ## English
 All hardware design files in `probe/hardware/` (schematics, PCB layout, BOM, and fabrication outputs for **Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026**) are licensed under the **CERN Open Hardware Licence Version 2 — Strongly Reciprocal (CERN-OHL-S v2)**.

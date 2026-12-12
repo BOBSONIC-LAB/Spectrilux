@@ -1,8 +1,10 @@
 # Spectrilux — Open-Source Film Scanning & Multigrade Enlarger LED Head + Wireless Spectrometer Probe
 
+[![OSHWA Certified PL000031](https://img.shields.io/badge/OSHWA%20Certified-PL000031-brightgreen)](https://certification.oshwa.org/pl000031.html)
+
 **[Polska wersja (README_PL.md)](README_PL.md)**
 
-> **Status:** Hardware verified & functional (`V26-0526` / `V3-1026`). Firmware **v2.9-rc1** (release candidate — core LED control, high-frequency PWM, 4-channel spectral sweep, 0.1% live RGB white calibration, CIE 1931 gamut analysis, and wireless ESP-NOW communication are working; automated 35mm film-transport mechanics and the v3.0 optical mixing chamber are under active development).
+> **Status:** Hardware verified & functional (`V26-0526` / `V3-1026`), officially OSHWA certified as a complete system under UID **[`PL000031`](https://certification.oshwa.org/pl000031.html)**. Firmware **v2.9-rc1** (release candidate — core LED control, high-frequency PWM, 4-channel spectral sweep, 0.1% live RGB white calibration, CIE 1931 gamut analysis, and wireless ESP-NOW communication are working; automated 35mm film-transport mechanics and the v3.0 optical mixing chamber are under active development).
 
 > **Live Interactive UI Simulator:** [Try Spectrilux V26-0526 TFT Menu in your browser](https://bobsonic-lab.github.io/Spectrilux/simulator/) *(UI preview only — uses simulated data, may contain bugs, and does not replace the actual development/test firmware; see [`docs/simulator/README.md`](docs/simulator/README.md)).*
 
@@ -13,11 +15,11 @@
 
 ## Overview
 
-**Spectrilux** is a two-device Open Source Hardware system designed for analog film digitization (C-41, E-6, B&W) and darkroom Multigrade printing:
+**Spectrilux** is a two-device Open Source Hardware system (OSHWA UID: **[`PL000031`](https://certification.oshwa.org/pl000031.html)**) designed for analog film digitization (C-41, E-6, B&W) and darkroom Multigrade printing:
 
-1. **Head (`head/`) — Spectrilux V26-0526** *(OSHWA UID: Pending)*  
+1. **Head (`head/`) — Spectrilux V26-0526**  
    High-CRI RGBW LED light source (`6×9 cm` matrix) driven by an `ESP32-S3-WROOM-1U-N16R2` with a 2.4" `ST7789` color TFT display (switchable EN/PL UI), rotary encoder control, 11-bit high-frequency flicker-free PWM (`30–38 kHz`), `TMP302` hardware thermal protection, and onboard `TMC2209` / `DRV8220` / shutter trigger interfaces for automated film scanning.
-2. **Probe (`probe/`) — Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026** *(OSHWA UID: Pending)*  
+2. **Probe (`probe/`) — Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026**  
    Battery-powered wireless spectrometer probe built around an `ESP32-S3-WROOM-1U-N16R2` and an ams OSRAM `AS7343L-DLGM` **13-channel optical spectral sensor** (`11 VIS + NIR + Clear`), communicating with the Head via `ESP-NOW` for closed-loop white-point calibration (including direct optical neutralization of the orange C-41 film base) and CIE 1931 gamut measurement.
 
 ---
@@ -36,7 +38,7 @@
 
 | Parameter | Head (`Spectrilux V26-0526`) | Probe (`Spectrilux Spectroscope V3-1026`) |
 | :--- | :--- | :--- |
-| **Directory / OSHWA UID** | [`head/`](head/) — `Pending` | [`probe/`](probe/) — `Pending` |
+| **Directory / OSHWA UID** | [`head/`](head/) — [`PL000031`](https://certification.oshwa.org/pl000031.html) *(system)* | [`probe/`](probe/) — [`PL000031`](https://certification.oshwa.org/pl000031.html) *(system)* |
 | **MCU** | `ESP32-S3-WROOM-1U-N16R2` (16 MB Flash, 2 MB QSPI PSRAM) | `ESP32-S3-WROOM-1U-N16R2` (16 MB Flash, 2 MB QSPI PSRAM) |
 | **Light Source / Sensor** | `6×9 cm` matrix (35mm, 6×6, 6×7): `54× Bridgelux Thrive 5700K` (high-CRI white) + `48× RGB 3535` LEDs | ams OSRAM `AS7343L-DLGM` (13 optical channels: 11 VIS + NIR + Clear; pin-to-pin compatible with `TCS34488` with firmware changes) |
 | **LED Dimming & Control** | 11-bit PWM (`30–38 kHz`, 100 Hz step), per-channel ceiling `10–100%` (1% step), `0.1%` live white calibration | Auto-gain `AGAIN` (`0.5×–64×`), `120.1 ms` 3-cycle SMUX integration, dark-frame subtraction |
@@ -61,11 +63,11 @@ Spectrilux/
 ├── NOTICE                          # Monorepo source location & attribution notice
 ├── README.md                       # Project documentation (EN)
 ├── README_PL.md                    # Project documentation (PL)
-├── head/                           # OSHWA Certification #1 — Spectrilux V26-0526
+├── head/                           # Head — Spectrilux V26-0526 (OSHWA UID: PL000031)
 │   ├── NOTICE
 │   ├── hardware/                   # EasyEDA sources, schematic PDF, BOM (+ Accessories), PCB_FAB_NOTES.md, HARDWARE_LICENSE.md
 │   └── firmware/                   # ESP32-S3 Head firmware (Spectrilux_V26-0526/Spectrilux_V26-0526.ino, GPLv3)
-├── probe/                          # OSHWA Certification #2 — Spectrilux Spectroscope V3-1026
+├── probe/                          # Probe — Spectrilux Spectroscope V3-1026 (OSHWA UID: PL000031)
 │   ├── NOTICE
 │   ├── hardware/                   # EasyEDA sources, schematic PDF, BOM (+ Accessories), PCB_FAB_NOTES.md, HARDWARE_LICENSE.md
 │   └── firmware/                   # ESP32-S3 Probe firmware (Spectrilux_Spectroscope_V3-1026/Spectrilux_Spectroscope_V3-1026.ino, GPLv3)
@@ -106,7 +108,7 @@ Both devices use `ESP32-S3-WROOM-1U-N16R2` (**Board:** `ESP32S3 Dev Module`, **F
 - [x] **Hardware verified:** 6-layer Head (`Spectrilux V26-0526`) and wireless Probe (`V3-1026`) PCBs assembled and tested.
 - [x] **Core firmware (`v2.9-rc1`):** High-frequency PWM (`30–38 kHz`), 4-channel spectral sweep, `0.1%` live RGB white calibration, CIE 1931 gamut analysis, and `ESP-NOW` link working.
 - [x] **Interactive UI Simulator:** Live browser preview deployed on GitHub Pages.
-- [ ] **OSHWA Certification:** Pending UID assignment for both Head and Probe.
+- [x] **OSHWA Certification:** Officially certified as a complete system (Head + Probe) under UID [`PL000031`](https://certification.oshwa.org/pl000031.html).
 - [ ] **3D-Printed Enclosures & v3.0 Optical Mixing Chamber (In Design):** Light-tight mechanical housings and a multi-stage mixing chamber designed without standard acrylics or optical brighteners in the light path — mechanically slotted `0.5–1.0 mm` white PTFE chamber walls, a thin pure PTFE primary volume diffuser (`~0.5 mm`), and an unhardened, low-iron acid-etched **Optiwhite** satin glass top plate (`15–25 mm` air gap below the film carrier). Final geometry will be tuned empirically using `AS7343L` readings and camera flat-field calibration shots.
 - [ ] **Automated 35 mm Film Transport:** Stepper-driven film advance mechanics (`TMC2209` + StallGuard) and automated camera shutter trigger.
 - [ ] **Firmware `v3.0` Stable Release:** Final calibration refinements and full automated scanning workflow.

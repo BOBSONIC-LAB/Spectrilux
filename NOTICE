@@ -4,16 +4,20 @@ Copyright (C) 2026 Szymon Soboń — Bobsonic Lab / Bobsonic Photo-Lab
 Repository Root (Source Location):
 https://github.com/BOBSONIC-LAB/Spectrilux
 
-This monorepo contains two independently certified hardware devices:
+OSHWA Certification (Complete System — Head + Probe):
+OSHWA UID:       PL000031
+Registry URL:    https://certification.oshwa.org/pl000031.html
+
+This monorepo contains two hardware devices certified together as one Open Source Hardware system:
 1. Head  — Spectrilux V26-0526
    Directory:       head/
    Device NOTICE:   head/NOTICE
-   OSHWA UID:       Pending
+   OSHWA UID:       PL000031 (system-wide)
 
 2. Probe — Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026
    Directory:       probe/
    Device NOTICE:   probe/NOTICE
-   OSHWA UID:       Pending
+   OSHWA UID:       PL000031 (system-wide)
 
 Root Licenses & Policies:
 - Hardware:                  CERN-OHL-S v2 (LICENSE-CERN-OHL-S-v2.txt)

@@ -1,8 +1,10 @@
 # Spectrilux — Otwarta głowica LED do skanowania filmów i powiększalnika Multigrade + bezprzewodowa sonda spektrometryczna
 
+[![OSHWA Certified PL000031](https://img.shields.io/badge/OSHWA%20Certified-PL000031-brightgreen)](https://certification.oshwa.org/pl000031.html)
+
 **[English version (README.md)](README.md)**
 
-> **Status projektu:** Sprzęt przetestowany i działający (`V26-0526` / `V3-1026`). Firmware w wersji **v2.9-rc1** (testowa finalna — działają pełne sterowanie LED, wysokoczęstotliwościowy PWM, 4-kanałowy skan widma, kalibracja bieli z RGB co `0,1%`, analiza gamutu CIE 1931 oraz łączność bezprzewodowa `ESP-NOW`; mechanika automatycznego transportu filmu 35 mm oraz komora mieszająca v3.0 są w trakcie dalszego rozwoju).
+> **Status projektu:** Sprzęt przetestowany i działający (`V26-0526` / `V3-1026`), oficjalnie certyfikowany przez OSHWA jako kompletny system pod numerem UID **[`PL000031`](https://certification.oshwa.org/pl000031.html)**. Firmware w wersji **v2.9-rc1** (testowa finalna — działają pełne sterowanie LED, wysokoczęstotliwościowy PWM, 4-kanałowy skan widma, kalibracja bieli z RGB co `0,1%`, analiza gamutu CIE 1931 oraz łączność bezprzewodowa `ESP-NOW`; mechanika automatycznego transportu filmu 35 mm oraz komora mieszająca v3.0 są w trakcie dalszego rozwoju).
 
 > **Interaktywny symulator menu (na żywo):** [Przetestuj ekran TFT głowicy Spectrilux V26-0526 w przeglądarce](https://bobsonic-lab.github.io/Spectrilux/simulator/) *(wyłącznie podgląd UI na danych symulowanych — może zawierać błędy i nie zastępuje oprogramowania rozwojowego/testowego; zobacz [`docs/simulator/README.md`](docs/simulator/README.md)).*
 
@@ -13,11 +15,11 @@
 
 ## Opis systemu
 
-**Spectrilux** to otwarty, dwuurządzeniowy system sprzętowo-programistyczny (Open Source Hardware) do digitalizacji filmów analogowych (C-41, E-6, B&W) oraz pracy w ciemni na papierach Multigrade:
+**Spectrilux** to otwarty, dwuurządzeniowy system sprzętowo-programistyczny (Open Source Hardware, OSHWA UID: **[`PL000031`](https://certification.oshwa.org/pl000031.html)**) do digitalizacji filmów analogowych (C-41, E-6, B&W) oraz pracy w ciemni na papierach Multigrade:
 
-1. **Głowica (`head/`) — Spectrilux V26-0526** *(OSHWA UID: Pending)*  
+1. **Głowica (`head/`) — Spectrilux V26-0526**  
    Źródło światła RGBW o wysokim CRI (matryca `6×9 cm`) sterowane układem `ESP32-S3-WROOM-1U-N16R2`, wyposażone w kolorowy wyświetlacz 2,4" `ST7789` (przełączane menu PL/EN), enkoder obrotowy, 11-bitowy PWM bez migotania (`30–38 kHz`), sprzętowe zabezpieczenie termiczne `TMP302` oraz wbudowane sterowniki `TMC2209` / `DRV8220` i wyjście wyzwalania migawki aparatu.
-2. **Sonda (`probe/`) — Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026** *(OSHWA UID: Pending)*  
+2. **Sonda (`probe/`) — Bobsonic Photo-Lab Spectrilux Spectroscope V3-1026**  
    Bateryjna, bezprzewodowa sonda spektrometryczna na `ESP32-S3-WROOM-1U-N16R2` z **13-kanałowym czujnikiem optycznym** ams OSRAM `AS7343L-DLGM` (`11 VIS + NIR + Clear`), komunikująca się z głowicą przez `ESP-NOW` do kalibracji punktu bieli w pętli zamkniętej (w tym optycznego znoszenia pomarańczowej maski filmów C-41) oraz pomiarów gamutu CIE 1931.
 
 ---
@@ -36,7 +38,7 @@
 
 | Parametr | Głowica (`Spectrilux V26-0526`) | Sonda (`Spectrilux Spectroscope V3-1026`) |
 | :--- | :--- | :--- |
-| **Katalog / OSHWA UID** | [`head/`](head/) — `Pending` | [`probe/`](probe/) — `Pending` |
+| **Katalog / OSHWA UID** | [`head/`](head/) — [`PL000031`](https://certification.oshwa.org/pl000031.html) *(system)* | [`probe/`](probe/) — [`PL000031`](https://certification.oshwa.org/pl000031.html) *(system)* |
 | **Mikrokontroler** | `ESP32-S3-WROOM-1U-N16R2` (16 MB Flash, 2 MB QSPI PSRAM) | `ESP32-S3-WROOM-1U-N16R2` (16 MB Flash, 2 MB QSPI PSRAM) |
 | **Źródło światła / Sensor** | Matryca `6×9 cm` (35 mm, 6×6, 6×7): `54× Bridgelux Thrive 5700K` (wysokie CRI) + `48× RGB 3535` | ams OSRAM `AS7343L-DLGM` (13 kanałów optycznych: 11 VIS + NIR + Clear; zgodność pin-to-pin z `TCS34488` po zmianach w kodzie) |
 | **Ściemnianie i pomiar** | 11-bit PWM (`30–38 kHz` co 100 Hz), sufity mocy `10–100%` co 1%, kalibracja bieli co `0,1%` | Auto-gain `AGAIN` (`0,5×–64×`), całkowanie `120,1 ms` (3 cykle SMUX), odejmowanie tła |
@@ -61,11 +63,11 @@ Spectrilux/
 ├── NOTICE                          # Główna nota źródłowa i atrybucyjna
 ├── README.md                       # Dokumentacja główna (EN)
 ├── README_PL.md                    # Dokumentacja główna (PL)
-├── head/                           # Certyfikacja OSHWA #1 — Spectrilux V26-0526
+├── head/                           # Głowica — Spectrilux V26-0526 (OSHWA UID: PL000031)
 │   ├── NOTICE
 │   ├── hardware/                   # Źródła EasyEDA, schemat PDF, BOM (+ Akcesoria), PCB_FAB_NOTES.md, HARDWARE_LICENSE.md
 │   └── firmware/                   # Firmware ESP32-S3 Głowicy (Spectrilux_V26-0526/Spectrilux_V26-0526.ino, GPLv3)
-├── probe/                          # Certyfikacja OSHWA #2 — Spectrilux Spectroscope V3-1026
+├── probe/                          # Sonda — Spectrilux Spectroscope V3-1026 (OSHWA UID: PL000031)
 │   ├── NOTICE
 │   ├── hardware/                   # Źródła EasyEDA, schemat PDF, BOM (+ Akcesoria), PCB_FAB_NOTES.md, HARDWARE_LICENSE.md
 │   └── firmware/                   # Firmware ESP32-S3 Sondy (Spectrilux_Spectroscope_V3-1026/Spectrilux_Spectroscope_V3-1026.ino, GPLv3)
@@ -106,7 +108,7 @@ Oba urządzenia pracują na module `ESP32-S3-WROOM-1U-N16R2` (**Płytka:** `ESP3
 - [x] **Sprzęt zweryfikowany:** 6-warstwowe PCB Głowicy (`Spectrilux V26-0526`) i bezprzewodowej Sondy (`V3-1026`) zmontowane i przetestowane.
 - [x] **Główny firmware (`v2.9-rc1`):** Działają PWM bez migotania (`30–38 kHz`), 4-kanałowy skan widma, kalibracja bieli RGB co `0,1%`, analiza gamutu CIE 1931 oraz łączność `ESP-NOW`.
 - [x] **Interaktywny symulator UI:** Podgląd menu na żywo uruchomiony na GitHub Pages.
-- [ ] **Certyfikacja OSHWA:** Oczekiwanie na nadanie numerów UID dla Głowicy i Sondy.
+- [x] **Certyfikacja OSHWA:** Oficjalna certyfikacja dla całego systemu (Głowica + Sonda) pod numerem UID [`PL000031`](https://certification.oshwa.org/pl000031.html).
 - [ ] **Obudowy drukowane 3D i komora mieszająca v3.0 (w fazie projektu):** Światłoszczelne obudowy mechaniczne oraz wielostopniowa komora mieszająca bez zwykłej pleksi i rozjaśniaczy optycznych w torze światła — ścianki wyłożone wsuwanymi mechanicznie arkuszami białego PTFE (`0,5–1,0 mm`), cienki dyfuzor objętościowy z czystego PTFE (`ok. 0,5 mm`) oraz niehartowane, odbarwione szkło satynowe **Optiwhite** trawione kwasem (`15–25 mm` szczeliny powietrznej pod ramką negatywu). Docelowa geometria zostanie dobrana doświadczalnie na podstawie pomiarów sondą `AS7343L` oraz zdjęć referencyjnych (*flat-field*).
 - [ ] **Automatyczny transport filmu 35 mm:** Mechanika przesuwu filmu na silniku krokowym (`TMC2209` + StallGuard) oraz automatyczne wyzwalanie migawki aparatu.
 - [ ] **Stabilne wydanie firmware `v3.0`:** Dopracowanie kalibracji i pełny automatyczny cykl skanowania.

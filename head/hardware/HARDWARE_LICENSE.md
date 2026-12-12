@@ -1,7 +1,7 @@
 # Hardware, PCB & Gerber License — Spectrilux V26-0526 (Head)
 
 **Copyright © 2026 Szymon Soboń — Bobsonic Lab / Bobsonic Photo-Lab**  
-**OSHWA UID:** `Pending`
+**OSHWA UID:** [`PL000031`](https://certification.oshwa.org/pl000031.html) *(certified system — Head + Probe)*
 
 ## English
 All hardware design files in `head/hardware/` (schematics, PCB layout, BOM, and fabrication outputs for **Spectrilux V26-0526**) are licensed under the **CERN Open Hardware Licence Version 2 — Strongly Reciprocal (CERN-OHL-S v2)**.
