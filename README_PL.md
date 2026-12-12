@@ -2,6 +2,8 @@
 
 [![OSHWA Certified PL000031](https://img.shields.io/badge/OSHWA%20Certified-PL000031-brightgreen)](https://certification.oshwa.org/pl000031.html)
 
+[![Wesprzyj na 4fund.com](https://img.shields.io/badge/4fund.com-Zbi%C3%B3rka%20na%20stanowisko%203D%2FCAD%20(1%20700%20%E2%82%AC)-2ea44f?style=for-the-badge)](https://4fund.com/pl/6euhrt)
+
 **[English version (README.md)](README.md)**
 
 > **Status projektu:** Sprzęt przetestowany i działający (`V26-0526` / `V3-1026`), oficjalnie certyfikowany przez OSHWA jako kompletny system pod numerem UID **[`PL000031`](https://certification.oshwa.org/pl000031.html)**. Firmware w wersji **v2.9-rc1** (testowa finalna — działają pełne sterowanie LED, wysokoczęstotliwościowy PWM, 4-kanałowy skan widma, kalibracja bieli z RGB co `0,1%`, analiza gamutu CIE 1931 oraz łączność bezprzewodowa `ESP-NOW`; mechanika automatycznego transportu filmu 35 mm oraz komora mieszająca v3.0 są w trakcie dalszego rozwoju).
