@@ -108,8 +108,9 @@ bool uiLangEn = (DEFAULT_UI_LANG_EN != 0);
 // Maks. 110 kroków * 175 ms = ~19.2 s na kalibrację pojedynczego progu Bieli z RGB (co 0.1%)
 #define LIVE_CAL_MAX_STEPS     110
 // Maks. liczba kolejnych kroków bez ACK przed przerwaniem komunikatem BRAK SONDY!
-#define LIVE_CAL_MAX_NO_ACK    6
-#define SWEEP_MAX_NO_ACK       8
+#define LIVE_CAL_MAX_NO_ACK    8
+#define SWEEP_MAX_NO_ACK       10
+#define PROBE_CONN_TIMEOUT_MS  10000
 
 // Flagi jakości pomiaru (identyczne w głowicy i sondzie v2.9)
 #define QF_SAT_RED             0x01
@@ -1252,7 +1253,9 @@ void computeSpectrumCieXY(const uint16_t* spec12, bool isContWhite,
 
 void computeChannelCieXY(uint8_t chIdx, float* outX, float* outY, float* outSumY) {
   if (chIdx > 3) chIdx = 3;
-  computeSpectrumCieXY(specData.ledSpectrum[chIdx], (chIdx == 3), outX, outY, outSumY, chIdx);
+  uint16_t specAligned[12];
+  memcpy(specAligned, specData.ledSpectrum[chIdx], sizeof(specAligned));
+  computeSpectrumCieXY(specAligned, (chIdx == 3), outX, outY, outSumY, chIdx);
 }
 
 uint16_t computeCctKelvinFromXY(float x, float y) {
@@ -1364,7 +1367,17 @@ const uint8_t* getTargetMac() {
   return unicastPeerAdded ? activePeerMac : broadcastMac;
 }
 
+void sendPacketToProbe(const SpectralPacket& pkt) {
+  const uint8_t* dst = getTargetMac();
+  esp_err_t err = esp_now_send(dst, (const uint8_t*)&pkt, sizeof(pkt));
+  if (err != ESP_OK && unicastPeerAdded) {
+    // Awaryjny fallback na broadcast przy chwilowym błędzie kolejki/peera
+    esp_now_send(broadcastMac, (const uint8_t*)&pkt, sizeof(pkt));
+  }
+}
+
 void checkAndRegisterUnicastPeer() {
+  static uint32_t lastRetryMs = 0;
   bool dirty = false;
   uint8_t newMac[6];
 
@@ -1377,6 +1390,15 @@ void checkAndRegisterUnicastPeer() {
   portEXIT_CRITICAL(&espNowMux);
 
   if (!dirty) return;
+
+  uint32_t now = millis();
+  if (lastRetryMs != 0 && (now - lastRetryMs < 200)) {
+    portENTER_CRITICAL(&espNowMux);
+    peerMacDirty = true;
+    portEXIT_CRITICAL(&espNowMux);
+    return;
+  }
+  lastRetryMs = now;
 
   if (unicastPeerAdded && memcmp(newMac, activePeerMac, 6) != 0) {
     if (esp_now_is_peer_exist(activePeerMac)) {
@@ -1394,6 +1416,10 @@ void checkAndRegisterUnicastPeer() {
       if (esp_now_add_peer(&peerInfo) == ESP_OK) {
         memcpy(activePeerMac, newMac, 6);
         unicastPeerAdded = true;
+      } else {
+        portENTER_CRITICAL(&espNowMux);
+        peerMacDirty = true;
+        portEXIT_CRITICAL(&espNowMux);
       }
     } else {
       memcpy(activePeerMac, newMac, 6);
@@ -1411,7 +1437,7 @@ void sendProbeStepPacket(uint8_t ch, uint16_t stepIdx) {
   portENTER_CRITICAL(&espNowMux);
   probeStepAcked   = false;
   portEXIT_CRITICAL(&espNowMux);
-  esp_now_send(getTargetMac(), (uint8_t*)&pkt, sizeof(pkt));
+  sendPacketToProbe(pkt);
 }
 
 void sendLiveCalPacket(uint16_t stepIdx) {
@@ -1430,14 +1456,14 @@ void sendLiveCalPacket(uint16_t stepIdx) {
   portENTER_CRITICAL(&espNowMux);
   probeStepAcked = false;
   portEXIT_CRITICAL(&espNowMux);
-  esp_now_send(getTargetMac(), (uint8_t*)&pkt, sizeof(pkt));
+  sendPacketToProbe(pkt);
 }
 
 void sendCommandToProbe(uint8_t msgType) {
   SpectralPacket pkt = {0};
   pkt.magic   = PROTO_MAGIC;
   pkt.msgType = msgType;
-  esp_now_send(getTargetMac(), (uint8_t*)&pkt, sizeof(pkt));
+  sendPacketToProbe(pkt);
 }
 
 void abortLiveCal() {
@@ -1538,6 +1564,7 @@ void updateLiveCalTask(uint32_t now) {
           liveCalState   = LCAL_IDLE;
           liveCalNoProbe = true;
           setExclusiveChannelPermille(SWEEP_CH_OFF, 0);
+          sendCommandToProbe(MSG_CMD_ABORT_SWEEP);
           if (currentScreen == SCREEN_WHITE_CALIB) {
             drawMenuRow(WCL_START_CAL);
             drawMenuRow(WCL_RES_RGB);
@@ -1651,6 +1678,7 @@ void updateHeadSweepTask(uint32_t now) {
           headSweepState = SWEEP_IDLE;
           sweepNoProbe   = true;
           setExclusiveChannelPermille(SWEEP_CH_OFF, 0);
+          sendCommandToProbe(MSG_CMD_ABORT_SWEEP);
           if (currentScreen == SCREEN_SPECTRO_TEST) drawMenuRow(SPC_START_SWEEP);
           else if (currentScreen == SCREEN_SPECTRUM_PLOT) drawSpectrumGraphScreen(false);
           return;
@@ -1720,6 +1748,14 @@ void onEspNowRecv(const uint8_t* srcMac, const uint8_t* data, int len) {
   const SpectralPacket* rx = (const SpectralPacket*)data;
   if (rx->magic != PROTO_MAGIC) return;
 
+  bool isFromProbe = (rx->msgType == MSG_PROBE_HELLO ||
+                      rx->msgType == MSG_HEAD_STEP_ACK ||
+                      rx->msgType == MSG_CMD_START_SWEEP ||
+                      rx->msgType == MSG_CMD_ABORT_SWEEP ||
+                      rx->msgType == MSG_SPECTRAL_RESULT ||
+                      rx->msgType == MSG_LIVE_CAL_RESULT);
+  if (!isFromProbe) return;
+
   portENTER_CRITICAL(&espNowMux);
   if (srcMac != NULL && memcmp(srcMac, probePeerMac, 6) != 0) {
     memcpy(probePeerMac, srcMac, 6);
@@ -1766,7 +1802,11 @@ void onEspNowRecv(const uint8_t* srcMac, const uint8_t* data, int len) {
 }
 
 void initEspNowHead() {
+  WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
+  WiFi.disconnect(false, true);
+  WiFi.setSleep(false);
+  esp_wifi_set_ps(WIFI_PS_NONE);
   esp_wifi_set_channel(ESPNOW_WIFI_CH, WIFI_SECOND_CHAN_NONE);
   if (esp_now_init() == ESP_OK) {
     esp_now_register_recv_cb(onEspNowRecv);
@@ -2189,7 +2229,9 @@ void drawGamutInfoScreen(bool fullClear) {
 void drawSingleChannelBarsAndCurve(uint8_t chIdx, uint16_t lineCol) {
   const int gx = 28, gy = 38, gw = 280, gh = 148;
   bool useLive = (headSweepState == SWEEP_ACTIVE_STEP) && (chIdx == sweepCh);
-  const uint16_t* srcSpec = useLive ? liveStepSpec : specData.ledSpectrum[chIdx];
+  uint16_t srcSpec[12];
+  if (useLive) memcpy(srcSpec, liveStepSpec, sizeof(srcSpec));
+  else         memcpy(srcSpec, specData.ledSpectrum[chIdx], sizeof(srcSpec));
 
   uint16_t maxVal = 10;
   for (int w = 0; w < 12; w++) {
@@ -2448,7 +2490,9 @@ void drawWhitePlotScreen(bool fullClear) {
     tft.setCursor(8, gy + gh / 2 - 3); tft.print("50");
     tft.setCursor(14, gy + gh - 7);    tft.print("0");
 
-    const uint16_t* srcSpec = isLiveNow ? liveStepSpec : slot.spec;
+    uint16_t srcSpec[12];
+    if (isLiveNow) memcpy(srcSpec, liveStepSpec, sizeof(srcSpec));
+    else           memcpy(srcSpec, slot.spec, sizeof(srcSpec));
     uint16_t maxVal = 10;
     for (int w = 0; w < 12; w++) if (srcSpec[w] > maxVal) maxVal = srcSpec[w];
 
@@ -2475,7 +2519,9 @@ void drawWhitePlotScreen(bool fullClear) {
       tft.print(waveShortLbl[w]);
     }
 
-    const uint16_t* rgbShow = isLiveNow ? liveWorkRgb : slot.rgb;
+    uint16_t rgbShow[3];
+    if (isLiveNow) memcpy(rgbShow, liveWorkRgb, sizeof(rgbShow));
+    else           memcpy(rgbShow, slot.rgb, sizeof(rgbShow));
     uint16_t cctShow = isLiveNow ? liveWorkCctK   : slot.cctK;
     uint16_t luxShow = isLiveNow ? liveWorkLuxX10 : slot.luxX10;
     uint16_t errShow = isLiveNow ? liveWorkErr10k : slot.err10k;
@@ -2538,7 +2584,9 @@ void drawWhitePlotScreen(bool fullClear) {
     tft.setCursor(dx, dy + dh + 5);
     tft.print(tr("Zolty:Cel | Cyjan:Pom", "Yel:Target | Cyn:Meas"));
 
-    const uint16_t* rgbShow = isLiveNow ? liveWorkRgb : slot.rgb;
+    uint16_t rgbShow[3];
+    if (isLiveNow) memcpy(rgbShow, liveWorkRgb, sizeof(rgbShow));
+    else           memcpy(rgbShow, slot.rgb, sizeof(rgbShow));
     uint16_t cctShow = isLiveNow ? liveWorkCctK   : slot.cctK;
     uint16_t luxShow = isLiveNow ? liveWorkLuxX10 : slot.luxX10;
     uint16_t errShow = isLiveNow ? liveWorkErr10k : slot.err10k;
@@ -3447,7 +3495,9 @@ void drawWhiteCalRowValue(int idx, int y, uint16_t bgColor) {
       tft.setTextSize(1);
       tft.setCursor(COL_VALUE_X, y + 7);
       if (isLiveThis || slot.valid) {
-        const uint16_t* r = isLiveThis ? liveWorkRgb : slot.rgb;
+        uint16_t r[3];
+        if (isLiveThis) memcpy(r, liveWorkRgb, sizeof(r));
+        else            memcpy(r, slot.rgb, sizeof(r));
         tft.setTextColor(ST77XX_WHITE, bgColor);
         snprintf(buf, sizeof(buf), "R%u.%u G%u.%u B%u.%u",
                  r[0] / 10, r[0] % 10, r[1] / 10, r[1] % 10, r[2] / 10, r[2] % 10);
@@ -4100,14 +4150,22 @@ void loop() {
   }
   portEXIT_CRITICAL(&espNowMux);
 
-  if (connSnapshot && (now - seenSnapshot > 8000)) {
+  // Porównanie z bieżącym millis() (signed) eliminuje wyścig Core 0 <-> Core 1,
+  // w którym now < lastProbeSeenMs powodowało niedomiar uint32_t (0xFFFFFFFF > 8000) i fałszywe rozłączenie!
+  static bool lastUiProbeConnected = false;
+  uint32_t nowConn = millis();
+  bool probeTimedOut = false;
+  if (connSnapshot && ((int32_t)(nowConn - seenSnapshot) > PROBE_CONN_TIMEOUT_MS)) {
     portENTER_CRITICAL(&espNowMux);
-    probeConnected = false;
+    if (probeConnected && lastProbeSeenMs == seenSnapshot) {
+      probeConnected = false;
+      probeTimedOut  = true;
+    }
     portEXIT_CRITICAL(&espNowMux);
-    if (currentScreen == SCREEN_SPECTRO_TEST) drawMenuRow(SPC_PROBE_STATUS);
-    if (currentScreen == SCREEN_WHITE_CALIB)  drawMenuRow(WCL_PROBE_STATUS);
   }
-  if (doProbeHello) {
+  bool uiConnNow = connSnapshot && !probeTimedOut;
+  if (doProbeHello || uiConnNow != lastUiProbeConnected) {
+    lastUiProbeConnected = uiConnNow;
     if (currentScreen == SCREEN_SPECTRO_TEST) drawMenuRow(SPC_PROBE_STATUS);
     if (currentScreen == SCREEN_WHITE_CALIB)  drawMenuRow(WCL_PROBE_STATUS);
   }
@@ -4131,8 +4189,10 @@ void loop() {
     else if (currentScreen == SCREEN_WHITE_PLOT) drawWhitePlotScreen(false);
   }
 
-  updateHeadSweepTask(now);
-  updateLiveCalTask(now);
+  // Świeży millis() zapobiega niedomiarowi (now - timer) tuż po startNonBlockingSweep/startLiveWhiteCal
+  uint32_t nowSweep = millis();
+  updateHeadSweepTask(nowSweep);
+  updateLiveCalTask(nowSweep);
 
   if (doLivePlot) {
     if (currentScreen == SCREEN_SPECTRUM_PLOT && (sweepStep % 4 == 0)) {
@@ -4568,7 +4628,6 @@ void loop() {
         } else {
           if (nvsDirty) saveCalibrationToNVS();
           editMode = false;
-          sendCommandToProbe(MSG_CMD_START_SWEEP);
           startNonBlockingSweep();
         }
       } else if (currentMenu == SPC_OPEN_GRAPH) {
@@ -4620,7 +4679,6 @@ void loop() {
         } else {
           if (nvsDirty) saveCalibrationToNVS();
           editMode = false;
-          sendCommandToProbe(MSG_CMD_START_SWEEP);
           startLiveWhiteCal((uint8_t)wCalProfIdx, (uint8_t)wCalTierIdx);
         }
       } else if (currentMenu == WCL_OPEN_PLOT) {
@@ -4696,7 +4754,7 @@ void loop() {
   lastSw2State = sw2State;
 
   // Opóźniony zapis NVS po zmianach (gdy nic nie pracuje)
-  if (nvsDirty && (now - nvsDirtyAt >= NVS_SAVE_DELAY_MS) &&
+  if (nvsDirty && ((int32_t)(millis() - nvsDirtyAt) >= NVS_SAVE_DELAY_MS) &&
       headSweepState == SWEEP_IDLE && liveCalState == LCAL_IDLE && batchState == BATCH_IDLE &&
       (engState == ENG_IDLE || (engState == ENG_POSITION && tmcTargetSteps == tmcStepCount))) {
     saveCalibrationToNVS();

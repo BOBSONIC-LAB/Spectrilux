@@ -87,11 +87,15 @@ static const uint8_t AS7343_EXPECTED_ID = 0x81; // AS7343L Datasheet Fig. 34 (0b
 #define AS7343_ASTEP_VAL          599
 #define AS7343_MAX_CNT            14400
 #define AS7343_SAT_SAFE           13800
+#define AS7343_SWEEP_GAIN_DROP    11500 // Proaktywne zejście AGAIN w skanie 4-kan (~80% skali)
 #define AS7343_LOW_SIG_THRESH     900
 #define AS7343_DARK_FLOOR_RAW     15  // Minimalny sygnał netto ponad tłem (ochrona przed kalibracją w ciemności)
 #define PMEAS_SOAK_MS             25
+#define PMEAS_ADC_POLL_START_MS   110 // Nie odpytuj I2C przed ~110 ms (integracja trwa 120.1 ms)
+#define PMEAS_ADC_POLL_STEP_MS    2   // Ogranicz ruch I2C podczas czekania na AVALID
 #define PMEAS_ADC_TIMEOUT_MS      145
-#define SWEEP_ACTIVITY_TIMEOUT_MS 15000
+#define SWEEP_ACTIVITY_TIMEOUT_MS 3000 // Szybki powrót do HELLO po przerwaniu/utracie pakietów
+#define PROBE_HEARTBEAT_MS        1500
 #define LIVE_CONV_STREAK_REQ      5
 
 // Częstotliwość nośna PWM dla DRV8601 (20 kHz >> fc=318 Hz filtru R21*C27)
@@ -260,7 +264,9 @@ uint8_t  currentAgainCode         = AS7343_AGAIN_DEFAULT;
 float    chTotalFlux[4][401];
 uint16_t darkRawSpectrum[12]      = {0};
 uint16_t lastUnsatSpectrum[4][12] = {{0}};
-uint16_t lastUnsatStep[4]         = {1, 1, 1, 1};
+uint16_t lastUnsatStep[4]         = {0, 0, 0, 0};
+uint8_t  chFinalGain[4]           = {AS7343_AGAIN_DEFAULT, AS7343_AGAIN_DEFAULT, AS7343_AGAIN_DEFAULT, AS7343_AGAIN_DEFAULT};
+uint8_t  lastSweepCh              = SWEEP_CH_OFF;
 bool     sensorOk                 = false;
 
 // Stan kalibracji na żywo Bieli z RGB (okno 5 — skala 1..1000 co 0.1%)
@@ -296,7 +302,8 @@ uint32_t      ledAnimTimer = 0;
 ProbeMeasState pMeasState   = PMEAS_IDLE;
 uint8_t        currMeasCh   = SWEEP_CH_OFF;
 uint16_t       currMeasStep = 0;
-uint32_t       pMeasTimer   = 0;
+uint32_t       pMeasTimer      = 0;
+uint32_t       pMeasLastPollMs = 0;
 
 BootStage bootStage     = BOOT_STAGE_1V8;
 uint32_t  bootTimestamp = 0;
@@ -691,7 +698,17 @@ const uint8_t* getTargetMac() {
   return unicastPeerAdded ? activePeerMac : broadcastMac;
 }
 
+void sendPacketToHead(const SpectralPacket& pkt) {
+  const uint8_t* dst = getTargetMac();
+  esp_err_t err = esp_now_send(dst, (const uint8_t*)&pkt, sizeof(pkt));
+  if (err != ESP_OK && unicastPeerAdded) {
+    // Awaryjny fallback na broadcast przy chwilowym błędzie kolejki/peera
+    esp_now_send(broadcastMac, (const uint8_t*)&pkt, sizeof(pkt));
+  }
+}
+
 void checkAndRegisterUnicastPeer() {
+  static uint32_t lastRetryMs = 0;
   bool dirty = false;
   uint8_t newMac[6];
 
@@ -704,6 +721,15 @@ void checkAndRegisterUnicastPeer() {
   portEXIT_CRITICAL(&espNowMux);
 
   if (!dirty) return;
+
+  uint32_t now = millis();
+  if (now - lastRetryMs < 200 && lastRetryMs != 0) {
+    portENTER_CRITICAL(&espNowMux);
+    peerMacDirty = true;
+    portEXIT_CRITICAL(&espNowMux);
+    return;
+  }
+  lastRetryMs = now;
 
   if (unicastPeerAdded && memcmp(newMac, activePeerMac, 6) != 0) {
     if (esp_now_is_peer_exist(activePeerMac)) {
@@ -721,6 +747,11 @@ void checkAndRegisterUnicastPeer() {
       if (esp_now_add_peer(&peerInfo) == ESP_OK) {
         memcpy(activePeerMac, newMac, 6);
         unicastPeerAdded = true;
+      } else {
+        // Ponów rejestrację przy kolejnej iteracji pętli
+        portENTER_CRITICAL(&espNowMux);
+        peerMacDirty = true;
+        portEXIT_CRITICAL(&espNowMux);
       }
     } else {
       memcpy(activePeerMac, newMac, 6);
@@ -820,6 +851,12 @@ void repairMissingSweepPoints() {
 
     if ((txPkt.qualityFlags & (1u << c)) && lastUnsatStep[c] >= 8) {
       uint16_t refStep = lastUnsatStep[c];
+      float refFlux = chTotalFlux[c][refStep];
+      if (refFlux > 0.01f) {
+        for (int s = refStep + 1; s <= 400; s++) {
+          chTotalFlux[c][s] = refFlux * ((float)s / (float)refStep);
+        }
+      }
       float scale = 400.0f / (float)refStep;
       for (int w = 0; w < 12; w++) {
         uint32_t est = (uint32_t)((float)lastUnsatSpectrum[c][w] * scale + 0.5f);
@@ -873,16 +910,35 @@ void computeAndSendSweepResult() {
 
   populatePayloadPowerCurves();
 
+  // Ujednolicenie skali ledSpectrum[0..3] do najniższego użytego AGAIN,
+  // aby wykres zbiorczy 4 LED, LumY% i Exposure mult w głowicy miały wspólną bazę
+  uint8_t commonGain = chFinalGain[0];
+  for (int c = 1; c < 4; c++) {
+    if (chFinalGain[c] < commonGain) commonGain = chFinalGain[c];
+  }
+  float commonRatio = kAs7343GainRatioRel64x[commonGain];
+  for (int c = 0; c < 4; c++) {
+    if (chFinalGain[c] != commonGain) {
+      float gScale = commonRatio / max(0.001f, kAs7343GainRatioRel64x[chFinalGain[c]]);
+      for (int w = 0; w < 12; w++) {
+        uint32_t scaled = (uint32_t)((float)txPkt.ledSpectrum[c][w] * gScale + 0.5f);
+        txPkt.ledSpectrum[c][w] = (uint16_t)min((uint32_t)65000, scaled);
+      }
+    }
+  }
+
+  uint16_t whiteSpecAligned[12];
+  memcpy(whiteSpecAligned, txPkt.ledSpectrum[3], sizeof(whiteSpecAligned));
   float xW, yW, capYW;
-  computeCieFromSpectrum(txPkt.ledSpectrum[3], true, &xW, &yW, &capYW);
+  computeCieFromSpectrum(whiteSpecAligned, true, &xW, &yW, &capYW);
   txPkt.calcCctKelvin = computeCctFromXY(xW, yW);
-  txPkt.calcLuxX10    = computeRealLuxX10(txPkt.ledSpectrum[3], true, AS7343_AGAIN_DEFAULT);
+  txPkt.calcLuxX10    = computeRealLuxX10(whiteSpecAligned, true, commonGain);
 
   txPkt.magic        = PROTO_MAGIC;
   txPkt.msgType      = MSG_SPECTRAL_RESULT;
   txPkt.sweepChannel = SWEEP_CH_OFF;
   txPkt.sweepStep    = 400;
-  esp_now_send(getTargetMac(), (uint8_t*)&txPkt, sizeof(txPkt));
+  sendPacketToHead(txPkt);
 }
 
 // Wysłanie najlepszego wyniku z kalibracji na żywo Bieli z RGB (okno 5, skala 1..1000 co 0.1%)
@@ -918,7 +974,7 @@ void sendLiveCalFinalResult() {
     else            txPkt.qualityFlags &= (uint8_t)~QF_SAT_RGB_WHITE;
   }
 
-  esp_now_send(getTargetMac(), (uint8_t*)&txPkt, sizeof(txPkt));
+  sendPacketToHead(txPkt);
 }
 
 // Jeden krok pętli zamkniętej Bieli z RGB (v2.9: rozdzielczość 0.1% = 1..1000 + auto-gain AGAIN)
@@ -999,9 +1055,13 @@ void processLiveWhiteCalStep(const uint16_t* cal12, bool isSat, uint16_t maxRaw,
     relG = (-0.35f * errX + 1.80f * errY) * kMul;
     relB = (-1.40f * errX - 2.00f * errY) * kMul;
   } else {
-    float sumB = max(1.0f, (float)cal12[0] + cal12[1] + cal12[2] + cal12[3]);
-    float sumG = max(1.0f, (float)cal12[4] + cal12[5] + cal12[6]);
-    float sumR = max(1.0f, (float)cal12[7] + cal12[8] + cal12[9]);
+    // Całkowanie trapezowe pasm B (F1..F3), G (F4..F5, bez szerokiego FY), R (FXL..F7)
+    // Wagi dLambda [nm] wyrównują odstępy filtrów AS7343L i eliminują przesłuch czerwieni przez FY
+    float sumB = max(1.0f, 20.0f * (float)cal12[0] + 22.5f * (float)cal12[1] +
+                           25.0f * (float)cal12[2] + 32.5f * (float)cal12[3]);
+    float sumG = max(1.0f, 37.5f * (float)cal12[4] + 42.5f * (float)cal12[5]);
+    float sumR = max(1.0f, 45.0f * (float)cal12[7] + 45.0f * (float)cal12[8] +
+                           52.5f * (float)cal12[9]);
     float avgB = (sumR + sumG + sumB) / 3.0f;
 
     float eR = (avgB - sumR) / avgB;
@@ -1024,13 +1084,9 @@ void processLiveWhiteCalStep(const uint16_t* cal12, bool isSat, uint16_t maxRaw,
   bool canReplaceBest = false;
   if (!bestValid) {
     canReplaceBest = true;
-  } else if (currMeasStep >= 10) {
-    if (bestWasSat && !isSat) {
-      canReplaceBest = true;
-    } else if (bestWasSat == isSat && errMetric < bestErrMetric) {
-      canReplaceBest = true;
-    }
-  } else if (errMetric < bestErrMetric) {
+  } else if (bestWasSat && !isSat) {
+    canReplaceBest = true;
+  } else if (bestWasSat == isSat && errMetric < bestErrMetric) {
     canReplaceBest = true;
   }
 
@@ -1160,6 +1216,7 @@ void updateProbeMeasurementTask(uint32_t now) {
   if (abortReq) {
     sweepInProgressOnProbe = false;
     pMeasState             = PMEAS_IDLE;
+    lastSweepCh            = SWEEP_CH_OFF;
     asWriteReg(0x80, 0x01);
     return;
   }
@@ -1170,11 +1227,19 @@ void updateProbeMeasurementTask(uint32_t now) {
 
   // --- ŻĄDANIE Z OKNA 5: KALIBRACJA NA ŻYWO BIELI Z RGB (co 0.1% = 1..1000) ---
   if (liveReq) {
+    lastSweepActivityMs    = now;
+    sweepInProgressOnProbe = true;
+
+    // Retransmisja tego samego kroku w trakcie trwającego pomiaru nie przerywa integracji ADC
+    if (pMeasState != PMEAS_IDLE && currMeasIsLive && reqStep == currMeasStep && reqStep != 999) {
+      liveReq = false;
+    }
+  }
+
+  if (liveReq) {
     currMeasIsLive         = true;
     currMeasCh             = SWEEP_CH_RGB_WHITE;
     currMeasStep           = reqStep;
-    lastSweepActivityMs    = now;
-    sweepInProgressOnProbe = true;
 
     if (currMeasStep == 999) {
       pMeasState             = PMEAS_IDLE;
@@ -1232,23 +1297,43 @@ void updateProbeMeasurementTask(uint32_t now) {
   }
   // --- ŻĄDANIE Z OKNA 3: KLASYCZNY SKAN 4-KANAŁOWY R, G, B, W (co 0.25% = 1..400) ---
   else if (stepReq) {
+    lastSweepActivityMs    = now;
+    sweepInProgressOnProbe = true;
+
+    // Retransmisja tego samego kroku w trakcie integracji ADC nie resetuje pomiaru
+    if (pMeasState != PMEAS_IDLE && !currMeasIsLive &&
+        reqCh == currMeasCh && reqStep == currMeasStep &&
+        !(reqCh == SWEEP_CH_OFF && reqStep == 400)) {
+      stepReq = false;
+    }
+  }
+
+  if (stepReq) {
     currMeasIsLive         = false;
     currMeasCh             = reqCh;
     currMeasStep           = reqStep;
-    lastSweepActivityMs    = now;
-    sweepInProgressOnProbe = true;
 
     if (currMeasCh == SWEEP_CH_OFF && currMeasStep == 0) {
       memset(chTotalFlux, 0, sizeof(chTotalFlux));
       memset(txPkt.ledSpectrum, 0, sizeof(txPkt.ledSpectrum));
       memset(lastUnsatSpectrum, 0, sizeof(lastUnsatSpectrum));
-      for (int i = 0; i < 4; i++) lastUnsatStep[i] = 1;
+      for (int i = 0; i < 4; i++) {
+        lastUnsatStep[i] = 0;
+        chFinalGain[i]   = AS7343_AGAIN_DEFAULT;
+      }
+      lastSweepCh        = SWEEP_CH_OFF;
       finalResultCached  = false;
       sensorOk           = initAS7343L();
       txPkt.qualityFlags = sensorOk ? 0 : QF_SENSOR_FAULT;
       pMeasTimer         = millis();
+    } else if (currMeasCh < 4 && currMeasCh != lastSweepCh) {
+      lastSweepCh = currMeasCh;
+      if (currentAgainCode != AS7343_AGAIN_DEFAULT) {
+        setAS7343Gain(AS7343_AGAIN_DEFAULT);
+      }
+      pMeasTimer = millis();
     } else {
-      pMeasTimer         = now;
+      pMeasTimer = now;
     }
 
     if (currMeasCh == SWEEP_CH_OFF && currMeasStep == 400) {
@@ -1265,7 +1350,7 @@ void updateProbeMeasurementTask(uint32_t now) {
         txPkt.msgType      = MSG_SPECTRAL_RESULT;
         txPkt.sweepChannel = SWEEP_CH_OFF;
         txPkt.sweepStep    = 400;
-        esp_now_send(getTargetMac(), (uint8_t*)&txPkt, sizeof(txPkt));
+        sendPacketToHead(txPkt);
       }
       return;
     }
@@ -1279,10 +1364,19 @@ void updateProbeMeasurementTask(uint32_t now) {
     if (!triggerAS7343Start()) {
       txPkt.qualityFlags |= QF_SENSOR_FAULT;
     }
-    pMeasState = PMEAS_WAIT_ADC;
-    pMeasTimer = nowLoop;
+    pMeasState      = PMEAS_WAIT_ADC;
+    pMeasTimer      = nowLoop;
+    pMeasLastPollMs = nowLoop;
   } else if (pMeasState == PMEAS_WAIT_ADC) {
-    if (isAS7343DataReady() || (nowLoop - pMeasTimer >= PMEAS_ADC_TIMEOUT_MS)) {
+    uint32_t adcElapsed = nowLoop - pMeasTimer;
+    bool     adcTimeout = (adcElapsed >= PMEAS_ADC_TIMEOUT_MS);
+    bool     adcReady   = false;
+    if (!adcTimeout && adcElapsed >= PMEAS_ADC_POLL_START_MS &&
+        (nowLoop - pMeasLastPollMs >= PMEAS_ADC_POLL_STEP_MS)) {
+      pMeasLastPollMs = nowLoop;
+      adcReady = isAS7343DataReady();
+    }
+    if (adcReady || adcTimeout) {
       uint16_t raw12[12] = {0};
       uint16_t cal12[12] = {0};
       bool     isSat     = false;
@@ -1305,6 +1399,10 @@ void updateProbeMeasurementTask(uint32_t now) {
       } else if (currMeasIsLive) {
         processLiveWhiteCalStep(cal12, isSat, maxRaw, maxNetRaw);
       } else if (currMeasCh < 4 && currMeasStep >= 1 && currMeasStep <= 400) {
+        uint8_t measGain = currentAgainCode;
+        float   gainNorm = kAs7343GainRatioRel64x[AS7343_AGAIN_DEFAULT] /
+                           max(0.001f, kAs7343GainRatioRel64x[measGain]);
+
         float sumFlux = 0.0f;
         for (int w = 0; w < 12; w++) {
           txPkt.payload.stepSpectrum[w] = cal12[w];
@@ -1313,26 +1411,36 @@ void updateProbeMeasurementTask(uint32_t now) {
 
         if (isSat) {
           txPkt.qualityFlags |= (uint8_t)(1u << currMeasCh);
+          // Punkt nasycony zerujemy, aby repairMissingSweepPoints() go zinterpolował lub ekstrapolował
+          chTotalFlux[currMeasCh][currMeasStep] = 0.0f;
+          if (currMeasStep <= 8 && lastUnsatStep[currMeasCh] == 0) {
+            for (int w = 0; w < 12; w++) txPkt.ledSpectrum[currMeasCh][w] = cal12[w];
+            chFinalGain[currMeasCh] = measGain;
+          }
         } else {
+          // Czysty odczyt po obniżeniu AGAIN zdejmuje flagę chwilowego nasycenia
+          txPkt.qualityFlags &= (uint8_t)~(1u << currMeasCh);
           for (int w = 0; w < 12; w++) {
             lastUnsatSpectrum[currMeasCh][w] = cal12[w];
             txPkt.ledSpectrum[currMeasCh][w] = cal12[w];
           }
-          lastUnsatStep[currMeasCh] = currMeasStep;
+          lastUnsatStep[currMeasCh]             = currMeasStep;
+          chFinalGain[currMeasCh]               = measGain;
+          chTotalFlux[currMeasCh][currMeasStep] = sumFlux * gainNorm;
         }
 
-        if (currMeasStep <= 8 && lastUnsatStep[currMeasCh] <= 1) {
-          for (int w = 0; w < 12; w++) txPkt.ledSpectrum[currMeasCh][w] = cal12[w];
+        // Proaktywne lub awaryjne zejście AGAIN (SP_MAN_AZ zakończy się przed kolejnym krokiem)
+        if ((isSat || maxRaw >= AS7343_SWEEP_GAIN_DROP) &&
+            currentAgainCode > AS7343_AGAIN_LIVE_MIN) {
+          setAS7343Gain(currentAgainCode - 1);
         }
-
-        chTotalFlux[currMeasCh][currMeasStep] = sumFlux;
       }
 
       txPkt.magic        = PROTO_MAGIC;
       txPkt.msgType      = MSG_HEAD_STEP_ACK;
       txPkt.sweepChannel = currMeasCh;
       txPkt.sweepStep    = currMeasStep;
-      esp_now_send(getTargetMac(), (uint8_t*)&txPkt, sizeof(txPkt));
+      sendPacketToHead(txPkt);
 
       pMeasState = PMEAS_IDLE;
     }
@@ -1351,6 +1459,12 @@ void onEspNowRecv(const uint8_t* srcMac, const uint8_t* data, int len) {
   if (len != sizeof(SpectralPacket)) return;
   const SpectralPacket* rx = (const SpectralPacket*)data;
   if (rx->magic != PROTO_MAGIC) return;
+
+  bool isFromHead = (rx->msgType == MSG_HEAD_SET_STEP ||
+                     rx->msgType == MSG_HEAD_LIVE_CAL ||
+                     rx->msgType == MSG_CMD_START_SWEEP ||
+                     rx->msgType == MSG_CMD_ABORT_SWEEP);
+  if (!isFromHead) return;
 
   portENTER_CRITICAL(&espNowMux);
   if (srcMac != NULL && memcmp(srcMac, headPeerMac, 6) != 0) {
@@ -1379,7 +1493,11 @@ void onEspNowRecv(const uint8_t* srcMac, const uint8_t* data, int len) {
 }
 
 void initEspNow() {
+  WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
+  WiFi.disconnect(false, true);
+  WiFi.setSleep(false);
+  esp_wifi_set_ps(WIFI_PS_NONE);
   esp_wifi_set_channel(ESPNOW_WIFI_CH, WIFI_SECOND_CHAN_NONE);
   if (esp_now_init() == ESP_OK) {
     esp_now_register_recv_cb(onEspNowRecv);
@@ -1438,9 +1556,13 @@ void loop() {
       startLedAnim(ANIM_STARTUP);
 
       updateTxBattery();
-      txPkt.magic   = PROTO_MAGIC;
-      txPkt.msgType = MSG_PROBE_HELLO;
-      esp_now_send(getTargetMac(), (uint8_t*)&txPkt, sizeof(txPkt));
+      SpectralPacket hello = {0};
+      hello.magic         = PROTO_MAGIC;
+      hello.msgType       = MSG_PROBE_HELLO;
+      hello.battSocPct    = txPkt.battSocPct;
+      hello.battVoltageMv = txPkt.battVoltageMv;
+      hello.qualityFlags  = txPkt.qualityFlags;
+      sendPacketToHead(hello);
 
       bootStage = BOOT_STAGE_RUNNING;
     }
@@ -1466,15 +1588,19 @@ void loop() {
   }
 
   static uint32_t lastHeartbeat = 0;
-  if (!sweepInProgressOnProbe && pMeasState == PMEAS_IDLE && !shutdownTrig && (now - lastHeartbeat >= 3000)) {
+  if (!sweepInProgressOnProbe && pMeasState == PMEAS_IDLE && !shutdownTrig && (now - lastHeartbeat >= PROBE_HEARTBEAT_MS)) {
     lastHeartbeat = now;
     if (!sensorOk) sensorOk = initAS7343L();
     if (sensorOk) txPkt.qualityFlags &= (uint8_t)~QF_SENSOR_FAULT;
     else          txPkt.qualityFlags |= QF_SENSOR_FAULT;
     updateTxBattery();
-    txPkt.magic   = PROTO_MAGIC;
-    txPkt.msgType = MSG_PROBE_HELLO;
-    esp_now_send(getTargetMac(), (uint8_t*)&txPkt, sizeof(txPkt));
+    SpectralPacket hello = {0};
+    hello.magic         = PROTO_MAGIC;
+    hello.msgType       = MSG_PROBE_HELLO;
+    hello.battSocPct    = txPkt.battSocPct;
+    hello.battVoltageMv = txPkt.battVoltageMv;
+    hello.qualityFlags  = txPkt.qualityFlags;
+    sendPacketToHead(hello);
   }
 
   bool isBtnLow = (digitalRead(PIN_BTN_IN) == LOW);
@@ -1503,7 +1629,7 @@ void loop() {
     cmd.msgType      = MSG_CMD_ABORT_SWEEP;
     cmd.sweepChannel = SWEEP_CH_OFF;
     cmd.sweepStep    = 0;
-    esp_now_send(getTargetMac(), (uint8_t*)&cmd, sizeof(cmd));
+    sendPacketToHead(cmd);
 
     startHaptic(HAP_SHUTDOWN);
     startLedAnim(ANIM_SHUTDOWN);
@@ -1528,7 +1654,7 @@ void loop() {
         cmd.msgType            = MSG_CMD_START_SWEEP;
       }
       startHaptic(HAP_CLICK_OK);
-      esp_now_send(getTargetMac(), (uint8_t*)&cmd, sizeof(cmd));
+      sendPacketToHead(cmd);
     }
   }
 
